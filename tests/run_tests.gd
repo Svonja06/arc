@@ -18,6 +18,7 @@ func _ready() -> void:
 	_test_controls()
 	_test_parkour_generation()
 	_test_fuel_removed()
+	_test_arcade_tuning()
 	print("=== Results: %d passed, %d failed ===" % [passed, failed])
 	get_tree().quit(1 if failed > 0 else 0)
 
@@ -242,6 +243,23 @@ func _test_parkour_generation() -> void:
 	_assert(challenge_gap, "Challenge flip school includes gaps")
 	terrain.queue_free()
 	challenge.queue_free()
+
+
+func _test_arcade_tuning() -> void:
+	_assert(is_equal_approx(float(ProjectSettings.get_setting("physics/2d/default_gravity")), 620.0), "Arcade gravity is light and floaty")
+	_assert(str(ProjectSettings.get_setting("display/window/stretch/mode")) == "canvas_items", "Stretch mode is canvas_items")
+	_assert(str(ProjectSettings.get_setting("display/window/stretch/aspect")) == "expand", "Stretch aspect expands for portrait and landscape")
+	var starter: Dictionary = ContentRegistry.get_vehicle("starter_dirt_bike")
+	var physics: Dictionary = starter.get("physics", {})
+	_assert(float(physics.get("suspension_travel", 99.0)) <= 4.0, "Starter suspension travel is tight")
+	_assert(float(physics.get("suspension_stiffness", 0.0)) >= 180.0, "Starter suspension is stiff")
+	_assert(float(physics.get("engine_torque", 0.0)) >= 52000.0, "Starter acceleration is arcade-snappy")
+	var hud_src := FileAccess.get_file_as_string("res://scenes/RideHud.gd")
+	_assert(hud_src.find("WIPEOUT") != -1, "Crash overlay uses WIPEOUT branding")
+	var rig_src := FileAccess.get_file_as_string("res://systems/VehicleRig.gd")
+	_assert(rig_src.find("Wipeout") != -1, "Bike crash reason is Wipeout")
+	_assert(rig_src.find("Rider down") == -1, "Legacy Rider down crash copy is gone")
+	_assert(rig_src.find("rear_spring.stiffness = 18.0") == -1, "Soft suspension override is gone")
 
 
 func _test_fuel_removed() -> void:

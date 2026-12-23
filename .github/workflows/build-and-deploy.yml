@@ -42,6 +42,7 @@ jobs:
           godot --headless --path . --scene res://tests/run_tests.tscn
           godot --headless --path . --scene res://tests/instantiate_scenes.tscn
           godot --headless --path . --scene res://tests/ride_smoke.tscn
+          godot --headless --path . --scene res://tests/physics_smoke.tscn
 
   build-web:
     name: build-web

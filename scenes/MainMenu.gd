@@ -10,6 +10,16 @@ func _ready() -> void:
 	_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_bg)
 	_build()
+	get_viewport().size_changed.connect(_rebuild)
+
+
+func _rebuild() -> void:
+	for child in get_children():
+		if child == _bg:
+			continue
+		remove_child(child)
+		child.free()
+	_build()
 
 
 func _build() -> void:
@@ -17,14 +27,16 @@ func _build() -> void:
 	root.set_anchors_preset(PRESET_FULL_RECT)
 	add_child(root)
 
-	var title := UiKit.title("ARC", 86)
+	var portrait := UiKit.is_portrait()
+	var scale := UiKit.ui_scale()
+	var title := UiKit.title("ARC", 72 if portrait else 86)
 	title.set_anchors_preset(PRESET_CENTER_TOP)
 	title.anchor_left = 0.5
 	title.anchor_right = 0.5
-	title.offset_left = -180
-	title.offset_right = 180
-	title.offset_top = 48
-	title.offset_bottom = 140
+	title.offset_left = -200
+	title.offset_right = 200
+	title.offset_top = 36.0 * scale
+	title.offset_bottom = 128.0 * scale
 	root.add_child(title)
 
 	var subtitle := UiKit.body("NEON STUNT  ·  PARKOUR RIDE", 16)
@@ -33,10 +45,10 @@ func _build() -> void:
 	subtitle.set_anchors_preset(PRESET_CENTER_TOP)
 	subtitle.anchor_left = 0.5
 	subtitle.anchor_right = 0.5
-	subtitle.offset_left = -220
-	subtitle.offset_right = 220
-	subtitle.offset_top = 138
-	subtitle.offset_bottom = 164
+	subtitle.offset_left = -240
+	subtitle.offset_right = 240
+	subtitle.offset_top = 124.0 * scale
+	subtitle.offset_bottom = 156.0 * scale
 	root.add_child(subtitle)
 
 	var stats := UiKit.body("ARC  %d      BEST  %d m" % [SaveManager.get_arc(), int(SaveManager.data.get("best_distance", 0.0))], 16)
@@ -45,31 +57,31 @@ func _build() -> void:
 	stats.set_anchors_preset(PRESET_CENTER_TOP)
 	stats.anchor_left = 0.5
 	stats.anchor_right = 0.5
-	stats.offset_left = -200
-	stats.offset_right = 200
-	stats.offset_top = 168
-	stats.offset_bottom = 194
+	stats.offset_left = -220
+	stats.offset_right = 220
+	stats.offset_top = 156.0 * scale
+	stats.offset_bottom = 188.0 * scale
 	root.add_child(stats)
 
 	var play := UiKit.primary_button("PLAY", Vector2(280, 68))
 	play.set_anchors_preset(PRESET_CENTER)
-	play.offset_left = -140
-	play.offset_right = 140
-	play.offset_top = 86
-	play.offset_bottom = 154
+	play.offset_left = -150
+	play.offset_right = 150
+	play.offset_top = 70.0 if not portrait else 40.0
+	play.offset_bottom = 148.0 if not portrait else 124.0
 	play.pressed.connect(GameState.start_infinite_ride)
 	root.add_child(play)
 
-	var nav := HBoxContainer.new()
+	var nav: BoxContainer = VBoxContainer.new() if portrait else HBoxContainer.new()
 	nav.alignment = BoxContainer.ALIGNMENT_CENTER
 	nav.add_theme_constant_override("separation", 12)
 	nav.set_anchors_preset(PRESET_CENTER_BOTTOM)
-	nav.anchor_left = 0.5
-	nav.anchor_right = 0.5
-	nav.offset_left = -340
-	nav.offset_right = 340
-	nav.offset_top = -92
-	nav.offset_bottom = -40
+	nav.anchor_left = 0.08 if portrait else 0.5
+	nav.anchor_right = 0.92 if portrait else 0.5
+	nav.offset_left = 0.0 if portrait else -340.0
+	nav.offset_right = 0.0 if portrait else 340.0
+	nav.offset_top = -280.0 if portrait else -92.0
+	nav.offset_bottom = -48.0 if portrait else -40.0
 	root.add_child(nav)
 
 	if FeatureFlags.is_enabled("challenge_levels", true):
@@ -94,10 +106,10 @@ func _build() -> void:
 	hint.set_anchors_preset(PRESET_CENTER_BOTTOM)
 	hint.anchor_left = 0.5
 	hint.anchor_right = 0.5
-	hint.offset_left = -280
-	hint.offset_right = 280
-	hint.offset_top = -34
-	hint.offset_bottom = -12
+	hint.offset_left = -300
+	hint.offset_right = 300
+	hint.offset_top = -40
+	hint.offset_bottom = -10
 	root.add_child(hint)
 
 

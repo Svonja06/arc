@@ -6,6 +6,7 @@ var current_mode: String = "menu"
 var current_level_id: String = ""
 var last_run: Dictionary = {}
 var pending_retry: bool = false
+var ride_seed: int = -1
 
 
 func go_to_menu() -> void:

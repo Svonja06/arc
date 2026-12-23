@@ -33,10 +33,11 @@ func _process(delta: float) -> void:
 func _build() -> void:
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 28)
-	margin.add_theme_constant_override("margin_right", 28)
-	margin.add_theme_constant_override("margin_top", 18)
-	margin.add_theme_constant_override("margin_bottom", 18)
+	var portrait := UiKit.is_portrait()
+	margin.add_theme_constant_override("margin_left", 16 if portrait else 28)
+	margin.add_theme_constant_override("margin_right", 16 if portrait else 28)
+	margin.add_theme_constant_override("margin_top", 14 if portrait else 18)
+	margin.add_theme_constant_override("margin_bottom", 14 if portrait else 18)
 	add_child(margin)
 	var root := VBoxContainer.new()
 	root.add_theme_constant_override("separation", 10)
@@ -51,10 +52,23 @@ func _build() -> void:
 	arc_label.add_theme_color_override("font_color", UiKit.CYAN)
 	header.add_child(arc_label)
 
-	var body := HBoxContainer.new()
+	var body_host: Control
+	if portrait:
+		var scroll := ScrollContainer.new()
+		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		root.add_child(scroll)
+		body_host = scroll
+	else:
+		body_host = root
+	var body: BoxContainer = VBoxContainer.new() if portrait else HBoxContainer.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_theme_constant_override("separation", 18)
-	root.add_child(body)
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 12 if portrait else 18)
+	if portrait:
+		body_host.add_child(body)
+	else:
+		root.add_child(body)
 
 	var left := VBoxContainer.new()
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -63,11 +77,11 @@ func _build() -> void:
 	body.add_child(left)
 
 	preview_host = Control.new()
-	preview_host.custom_minimum_size = Vector2(420, 260)
+	preview_host.custom_minimum_size = Vector2(280, 200) if UiKit.is_portrait() else Vector2(420, 260)
 	preview_host.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	left.add_child(preview_host)
 	preview = VehicleVisual.new()
-	preview.position = Vector2(210, 150)
+	preview.position = Vector2(150, 110) if UiKit.is_portrait() else Vector2(210, 150)
 	preview_host.add_child(preview)
 
 	name_label = UiKit.body("", 26)

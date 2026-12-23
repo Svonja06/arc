@@ -12,6 +12,41 @@ const DANGER := Color(1.0, 0.38, 0.48, 1.0)
 const GOLD := Color(1.0, 0.84, 0.38, 1.0)
 
 
+static func viewport_size() -> Vector2:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null and tree.root != null:
+		return tree.root.get_visible_rect().size
+	return Vector2(1280, 720)
+
+
+static func is_portrait() -> bool:
+	var size := viewport_size()
+	return size.y > size.x * 1.05
+
+
+static func is_compact() -> bool:
+	var size := viewport_size()
+	return minf(size.x, size.y) < 780.0 or is_portrait()
+
+
+static func ui_scale() -> float:
+	var size := viewport_size()
+	var short_side := minf(size.x, size.y)
+	if is_portrait():
+		return clampf(short_side / 640.0, 1.12, 1.55)
+	if short_side < 780.0:
+		return 1.18
+	return 1.0
+
+
+static func scaled_font(size: int) -> int:
+	return int(round(float(size) * ui_scale()))
+
+
+static func scaled_size(size: Vector2) -> Vector2:
+	return size * ui_scale()
+
+
 static func fill_bg(root: Control) -> ColorRect:
 	var bg := ColorRect.new()
 	bg.color = BG
@@ -25,7 +60,7 @@ static func title(text: String, size: int = 48) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", size)
+	label.add_theme_font_size_override("font_size", scaled_font(size))
 	label.add_theme_color_override("font_color", CYAN)
 	label.add_theme_color_override("font_outline_color", Color(CYAN.r, CYAN.g, CYAN.b, 0.35))
 	label.add_theme_constant_override("outline_size", 10)
@@ -36,7 +71,7 @@ static func body(text: String, size: int = 18) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.add_theme_font_size_override("font_size", size)
+	label.add_theme_font_size_override("font_size", scaled_font(size))
 	label.add_theme_color_override("font_color", TEXT)
 	return label
 
@@ -55,15 +90,15 @@ static func pill_button(text: String, min_size: Vector2 = Vector2(148, 42)) -> B
 
 static func icon_button(text: String, min_size: Vector2 = Vector2(52, 52)) -> Button:
 	var btn := _styled_button(text, min_size, false, true)
-	btn.add_theme_font_size_override("font_size", 22)
+	btn.add_theme_font_size_override("font_size", scaled_font(22))
 	return btn
 
 
 static func _styled_button(text: String, min_size: Vector2, primary: bool, pill: bool) -> Button:
 	var btn := Button.new()
 	btn.text = text
-	btn.custom_minimum_size = min_size
-	btn.add_theme_font_size_override("font_size", 22 if primary else 18)
+	btn.custom_minimum_size = scaled_size(min_size)
+	btn.add_theme_font_size_override("font_size", scaled_font(22 if primary else 18))
 	btn.add_theme_color_override("font_color", Color(0.04, 0.07, 0.1, 1) if primary else TEXT)
 	btn.add_theme_color_override("font_hover_color", Color(0.02, 0.05, 0.08, 1) if primary else CYAN)
 	btn.add_theme_color_override("font_pressed_color", Color(0.02, 0.04, 0.07, 1) if primary else MAGENTA)
@@ -88,7 +123,7 @@ static func _styled_button(text: String, min_size: Vector2, primary: bool, pill:
 	btn.add_theme_stylebox_override("focus", hover)
 	btn.mouse_entered.connect(func(): btn.scale = Vector2(1.03, 1.03))
 	btn.mouse_exited.connect(func(): btn.scale = Vector2.ONE)
-	btn.pivot_offset = min_size * 0.5
+	btn.pivot_offset = btn.custom_minimum_size * 0.5
 	return btn
 
 
