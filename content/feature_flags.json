@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "flags": {
+    "infinite_ride": true,
+    "challenge_levels": true,
+    "garage_customization": true,
+    "local_highscores": true,
+    "upcoming_cyber_pack": false,
+    "online_leaderboards": false,
+    "cloud_sync": false
+  }
+}

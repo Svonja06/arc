@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "paint": [
+    {"id": "stock", "name": "Stock", "color": "#3cf0ff", "unlock_cost": 0, "enabled": true},
+    {"id": "ember", "name": "Ember", "color": "#ff6b4a", "unlock_cost": 25, "enabled": true},
+    {"id": "violet", "name": "Violet Arc", "color": "#b388ff", "unlock_cost": 25, "enabled": true},
+    {"id": "lime", "name": "Lime Surge", "color": "#7CFF6B", "unlock_cost": 30, "enabled": true},
+    {"id": "gold", "name": "Solar Gold", "color": "#ffd166", "unlock_cost": 40, "enabled": true},
+    {"id": "cyber_magenta", "name": "Cyber Magenta", "color": "#ff2bd6", "unlock_cost": 80, "enabled": false, "early_access_gate": "upcoming_cyber_pack"}
+  ],
+  "glow": [
+    {"id": "cyan", "name": "Cyan Arc", "color": "#3cf0ff", "unlock_cost": 0, "enabled": true},
+    {"id": "ice", "name": "Ice White", "color": "#d7f7ff", "unlock_cost": 20, "enabled": true},
+    {"id": "plasma", "name": "Plasma Pink", "color": "#ff4fd8", "unlock_cost": 35, "enabled": true},
+    {"id": "reactor", "name": "Reactor Green", "color": "#5cff9a", "unlock_cost": 35, "enabled": true}
+  ],
+  "rims": [
+    {"id": "spoke", "name": "Spoke", "unlock_cost": 0, "enabled": true, "spoke_count": 6, "rim_width": 3.0},
+    {"id": "disc", "name": "Disc", "unlock_cost": 22, "enabled": true, "spoke_count": 0, "rim_width": 5.0},
+    {"id": "star", "name": "Star", "unlock_cost": 28, "enabled": true, "spoke_count": 5, "rim_width": 3.5},
+    {"id": "mesh", "name": "Mesh", "unlock_cost": 36, "enabled": true, "spoke_count": 10, "rim_width": 2.5}
+  ]
+}

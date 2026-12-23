@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "max_level": 5,
+  "categories": [
+    {
+      "id": "engine",
+      "name": "Engine Power",
+      "stat_keys": ["engine_torque", "max_speed"],
+      "levels": [
+        {"level": 1, "cost": 0, "multipliers": {"engine_torque": 1.0, "max_speed": 1.0}},
+        {"level": 2, "cost": 35, "multipliers": {"engine_torque": 1.12, "max_speed": 1.05}},
+        {"level": 3, "cost": 70, "multipliers": {"engine_torque": 1.24, "max_speed": 1.10}},
+        {"level": 4, "cost": 120, "multipliers": {"engine_torque": 1.38, "max_speed": 1.16}},
+        {"level": 5, "cost": 190, "multipliers": {"engine_torque": 1.55, "max_speed": 1.22}}
+      ]
+    },
+    {
+      "id": "suspension",
+      "name": "Suspension",
+      "stat_keys": ["suspension_stiffness", "suspension_damping", "suspension_travel"],
+      "levels": [
+        {"level": 1, "cost": 0, "multipliers": {"suspension_stiffness": 1.0, "suspension_damping": 1.0, "suspension_travel": 1.0}},
+        {"level": 2, "cost": 30, "multipliers": {"suspension_stiffness": 1.08, "suspension_damping": 1.10, "suspension_travel": 1.06}},
+        {"level": 3, "cost": 60, "multipliers": {"suspension_stiffness": 1.16, "suspension_damping": 1.20, "suspension_travel": 1.12}},
+        {"level": 4, "cost": 105, "multipliers": {"suspension_stiffness": 1.24, "suspension_damping": 1.30, "suspension_travel": 1.18}},
+        {"level": 5, "cost": 165, "multipliers": {"suspension_stiffness": 1.32, "suspension_damping": 1.40, "suspension_travel": 1.25}}
+      ]
+    },
+    {
+      "id": "tires",
+      "name": "Tires / Grip",
+      "stat_keys": ["grip"],
+      "levels": [
+        {"level": 1, "cost": 0, "multipliers": {"grip": 1.0}},
+        {"level": 2, "cost": 28, "multipliers": {"grip": 1.08}},
+        {"level": 3, "cost": 56, "multipliers": {"grip": 1.16}},
+        {"level": 4, "cost": 98, "multipliers": {"grip": 1.26}},
+        {"level": 5, "cost": 150, "multipliers": {"grip": 1.38}}
+      ]
+    },
+    {
+      "id": "fuel",
+      "name": "Fuel / Energy",
+      "stat_keys": ["fuel_capacity", "fuel_drain"],
+      "levels": [
+        {"level": 1, "cost": 0, "multipliers": {"fuel_capacity": 1.0, "fuel_drain": 1.0}},
+        {"level": 2, "cost": 32, "multipliers": {"fuel_capacity": 1.12, "fuel_drain": 0.94}},
+        {"level": 3, "cost": 64, "multipliers": {"fuel_capacity": 1.24, "fuel_drain": 0.88}},
+        {"level": 4, "cost": 110, "multipliers": {"fuel_capacity": 1.38, "fuel_drain": 0.82}},
+        {"level": 5, "cost": 175, "multipliers": {"fuel_capacity": 1.55, "fuel_drain": 0.75}}
+      ]
+    },
+    {
+      "id": "air_control",
+      "name": "Air Control",
+      "stat_keys": ["air_torque"],
+      "levels": [
+        {"level": 1, "cost": 0, "multipliers": {"air_torque": 1.0}},
+        {"level": 2, "cost": 34, "multipliers": {"air_torque": 1.14}},
+        {"level": 3, "cost": 68, "multipliers": {"air_torque": 1.28}},
+        {"level": 4, "cost": 115, "multipliers": {"air_torque": 1.44}},
+        {"level": 5, "cost": 180, "multipliers": {"air_torque": 1.62}}
+      ]
+    }
+  ]
+}
