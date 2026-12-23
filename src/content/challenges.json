@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "challenges": [
+    { "id": "first-ride", "name": "First Ride", "blurb": "Hold to ride. Reach the finish gate.", "seed": 11, "chunks": ["starter-runway", "booster-cliff", "starter-runway"], "goal": { "type": "finish", "value": 1, "label": "Reach the finish" }, "rewardArc": 20 },
+    { "id": "flip-school", "name": "Flip School", "blurb": "Launch the cliff and land three flips.", "seed": 22, "chunks": ["starter-runway", "booster-cliff", "booster-cliff", "starter-runway"], "goal": { "type": "flips", "value": 3, "label": "Land 3 flips" }, "rewardArc": 30 },
+    { "id": "loop-license", "name": "Loop License", "blurb": "Hit the booster and clear the neon loop.", "seed": 33, "chunks": ["starter-runway", "neon-loop", "starter-runway"], "goal": { "type": "loops", "value": 1, "label": "Clear the 360° loop" }, "rewardArc": 35 },
+    { "id": "crystal-run", "name": "Crystal Run", "blurb": "Scoop Arc crystals on the high line.", "seed": 44, "chunks": ["starter-runway", "risk-split", "booster-cliff", "starter-runway"], "goal": { "type": "arc", "value": 8, "label": "Collect 8 Arc" }, "rewardArc": 40 },
+    { "id": "saw-survivor", "name": "Saw Survivor", "blurb": "Time the spinning sawblade gauntlet.", "seed": 55, "chunks": ["starter-runway", "saw-gauntlet", "starter-runway"], "goal": { "type": "survive", "value": 1, "label": "Survive the saw gauntlet" }, "rewardArc": 45 },
+    { "id": "bridge-drop", "name": "Bridge Drop", "blurb": "Keep speed across the collapsing tiles.", "seed": 66, "chunks": ["starter-runway", "collapsing-bridge", "starter-runway"], "goal": { "type": "survive", "value": 1, "label": "Cross the collapsing bridge" }, "rewardArc": 45 },
+    { "id": "zigzag-nerve", "name": "Zigzag Nerve", "blurb": "Brake the chicane. Full throttle wipes out.", "seed": 77, "chunks": ["starter-runway", "zigzag-chicane", "starter-runway"], "goal": { "type": "survive", "value": 1, "label": "Clear the zigzag" }, "rewardArc": 50 },
+    { "id": "double-loop", "name": "Double Loop", "blurb": "Chain both booster loops without flying off.", "seed": 88, "chunks": ["starter-runway", "double-loop", "starter-runway"], "goal": { "type": "loops", "value": 2, "label": "Clear the double loop" }, "rewardArc": 60 },
+    { "id": "halfpipe-air", "name": "Halfpipe Air", "blurb": "Drop the valley and stick the vertical launch.", "seed": 99, "chunks": ["starter-runway", "halfpipe-drop", "starter-runway"], "goal": { "type": "finish", "value": 1, "label": "Reach the finish" }, "rewardArc": 55 },
+    { "id": "low-ceiling", "name": "Low Ceiling", "blurb": "Stay low. Jumping into the laser is a wipeout.", "seed": 111, "chunks": ["starter-runway", "ceiling-tunnel", "starter-runway"], "goal": { "type": "survive", "value": 1, "label": "Clear the ceiling tunnel" }, "rewardArc": 65 },
+    { "id": "score-hunter", "name": "Score Hunter", "blurb": "Bank 20 points from chunks and flips.", "seed": 122, "chunks": ["starter-runway", "booster-cliff", "neon-loop", "risk-split", "booster-cliff", "starter-runway"], "goal": { "type": "score", "value": 20, "label": "Score 20+" }, "rewardArc": 70 },
+    { "id": "mega-finale", "name": "Mega Finale", "blurb": "Bridge, booster, loop, cliff. The full Arc exam.", "seed": 133, "chunks": ["starter-runway", "mega-finale", "starter-runway"], "goal": { "type": "finish", "value": 1, "label": "Reach the finish" }, "rewardArc": 90 }
+  ]
+}

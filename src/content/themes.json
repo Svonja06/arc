@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "cycleEvery": 25,
+  "themes": [
+    { "id": "cyber-pink", "name": "Cyber Pink", "bgTop": "#14061a", "bgBottom": "#050814", "track": "#ff4fd8", "glow": "#ff7ae8", "fill": "#2a1030", "accent": "#3cf0ff", "crystal": "#ffd6f6", "hazard": "#ff3355" },
+    { "id": "electric-cyan", "name": "Electric Cyan", "bgTop": "#04141c", "bgBottom": "#050814", "track": "#3cf0ff", "glow": "#7af6ff", "fill": "#0c2430", "accent": "#ff4fd8", "crystal": "#d6fbff", "hazard": "#ff3355" },
+    { "id": "solar-gold", "name": "Solar Gold", "bgTop": "#1a1204", "bgBottom": "#07060a", "track": "#ffd24a", "glow": "#ffe59a", "fill": "#2a220c", "accent": "#ff7a3c", "crystal": "#fff3c4", "hazard": "#ff3355" },
+    { "id": "emerald-pulse", "name": "Emerald Pulse", "bgTop": "#04160e", "bgBottom": "#050814", "track": "#3cff9a", "glow": "#8dffc0", "fill": "#0c2818", "accent": "#3cf0ff", "crystal": "#d6ffe8", "hazard": "#ff3355" },
+    { "id": "ultraviolet", "name": "Ultraviolet", "bgTop": "#10061c", "bgBottom": "#050814", "track": "#b56bff", "glow": "#d2a6ff", "fill": "#1c1030", "accent": "#3cf0ff", "crystal": "#efe0ff", "hazard": "#ff3355" },
+    { "id": "crimson-overdrive", "name": "Crimson Overdrive", "bgTop": "#1a0608", "bgBottom": "#08050a", "track": "#ff4f6d", "glow": "#ff8aa0", "fill": "#2a1016", "accent": "#ffd24a", "crystal": "#ffd6de", "hazard": "#ff2244" },
+    { "id": "arctic-mint", "name": "Arctic Mint", "bgTop": "#061418", "bgBottom": "#050814", "track": "#7dffe0", "glow": "#c4fff2", "fill": "#0e2428", "accent": "#7ab8ff", "crystal": "#e8fffa", "hazard": "#ff3355" },
+    { "id": "plasma-amber", "name": "Plasma Amber", "bgTop": "#181004", "bgBottom": "#07060a", "track": "#ff9a3c", "glow": "#ffc48a", "fill": "#2a1c0c", "accent": "#3cf0ff", "crystal": "#ffe6cc", "hazard": "#ff3355" }
+  ]
+}

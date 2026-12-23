@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "max_level": 5,
+  "categories": [
+    {
+      "id": "engine",
+      "name": "Engine",
+      "blurb": "Acceleration and climb on steep neon ramps.",
+      "levels": [
+        { "level": 1, "cost": 0, "multiplier": 1.0 },
+        { "level": 2, "cost": 28, "multiplier": 1.08 },
+        { "level": 3, "cost": 56, "multiplier": 1.16 },
+        { "level": 4, "cost": 96, "multiplier": 1.24 },
+        { "level": 5, "cost": 150, "multiplier": 1.32 }
+      ]
+    },
+    {
+      "id": "grip",
+      "name": "Grip",
+      "blurb": "Loop and ramp traction so the chassis stays glued.",
+      "levels": [
+        { "level": 1, "cost": 0, "multiplier": 1.0 },
+        { "level": 2, "cost": 24, "multiplier": 1.08 },
+        { "level": 3, "cost": 50, "multiplier": 1.16 },
+        { "level": 4, "cost": 88, "multiplier": 1.26 },
+        { "level": 5, "cost": 140, "multiplier": 1.36 }
+      ]
+    },
+    {
+      "id": "airSpin",
+      "name": "Air Spin",
+      "blurb": "Crisper spin response inside the safe angular cap.",
+      "levels": [
+        { "level": 1, "cost": 0, "multiplier": 1.0 },
+        { "level": 2, "cost": 30, "multiplier": 1.04 },
+        { "level": 3, "cost": 62, "multiplier": 1.07 },
+        { "level": 4, "cost": 104, "multiplier": 1.1 },
+        { "level": 5, "cost": 160, "multiplier": 1.12 }
+      ]
+    },
+    {
+      "id": "boost",
+      "name": "Boost",
+      "blurb": "Stronger >> pads and Perfect landing surge.",
+      "levels": [
+        { "level": 1, "cost": 0, "multiplier": 1.0 },
+        { "level": 2, "cost": 26, "multiplier": 1.08 },
+        { "level": 3, "cost": 54, "multiplier": 1.16 },
+        { "level": 4, "cost": 94, "multiplier": 1.24 },
+        { "level": 5, "cost": 148, "multiplier": 1.34 }
+      ]
+    }
+  ]
+}
