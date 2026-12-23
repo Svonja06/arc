@@ -101,6 +101,9 @@ func _validate_vehicles() -> void:
 			validation_errors.append("Vehicle %s missing physics" % vid)
 		if not vehicle.has("geometry"):
 			validation_errors.append("Vehicle %s missing geometry" % vid)
+		var physics: Dictionary = vehicle.get("physics", {})
+		if physics.has("fuel_capacity") or physics.has("fuel_drain"):
+			validation_errors.append("Vehicle %s still defines fuel stats" % vid)
 		var vtype := str(vehicle.get("type", ""))
 		if vtype == "bike":
 			bikes += 1
@@ -114,7 +117,7 @@ func _validate_vehicles() -> void:
 
 func _validate_upgrades() -> void:
 	var categories: Array = upgrades.get("categories", [])
-	var required := ["engine", "suspension", "tires", "fuel", "air_control"]
+	var required := ["engine", "suspension", "grip", "air_spin", "landing_boost"]
 	var found := {}
 	for category in categories:
 		found[str(category.get("id", ""))] = true
@@ -124,6 +127,8 @@ func _validate_upgrades() -> void:
 	for req in required:
 		if not found.has(req):
 			validation_errors.append("Missing upgrade category: %s" % req)
+	if found.has("fuel") or found.has("air_control") or found.has("tires"):
+		validation_errors.append("Legacy fuel/tires/air_control upgrade categories must be removed")
 
 
 func _validate_levels() -> void:
@@ -135,6 +140,9 @@ func _validate_levels() -> void:
 			validation_errors.append("Level missing id")
 		if not level.has("goal") or not level.has("terrain"):
 			validation_errors.append("Level %s missing goal or terrain" % level.get("id", "?"))
+		var profile := str(level.get("terrain", {}).get("profile", ""))
+		if profile in ["rolling", "valleys", "ramps", "jumps", ""]:
+			validation_errors.append("Level %s must use a parkour profile" % level.get("id", "?"))
 		if level.has("early_access_gate") or not bool(level.get("enabled", true)):
 			gated += 1
 	if gated < 1:

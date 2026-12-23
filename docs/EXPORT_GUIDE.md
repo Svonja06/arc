@@ -49,9 +49,7 @@ godot --headless --path . --export-release "Android" builds/android/arc.apk
 godot --path .
 ```
 
-Keyboard: Right / D / Up accelerate and pitch back; Left / A / Down brake and pitch forward; R restart; Esc pause.
-
-Touch: on-screen **GAS** and **BRAKE / TILT** pedals.
+Hold anywhere on the screen, or hold Space / Up / W / Right / D: throttle on the track, backflip in the air. R restart; Esc pause. Tap or Space to retry after a crash.
 
 ## Tests
 

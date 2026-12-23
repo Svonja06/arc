@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "paint": [
     {"id": "stock", "name": "Stock", "color": "#3cf0ff", "unlock_cost": 0, "enabled": true},
     {"id": "ember", "name": "Ember", "color": "#ff6b4a", "unlock_cost": 25, "enabled": true},
@@ -15,9 +15,10 @@
     {"id": "reactor", "name": "Reactor Green", "color": "#5cff9a", "unlock_cost": 35, "enabled": true}
   ],
   "rims": [
-    {"id": "spoke", "name": "Spoke", "unlock_cost": 0, "enabled": true, "spoke_count": 6, "rim_width": 3.0},
-    {"id": "disc", "name": "Disc", "unlock_cost": 22, "enabled": true, "spoke_count": 0, "rim_width": 5.0},
-    {"id": "star", "name": "Star", "unlock_cost": 28, "enabled": true, "spoke_count": 5, "rim_width": 3.5},
-    {"id": "mesh", "name": "Mesh", "unlock_cost": 36, "enabled": true, "spoke_count": 10, "rim_width": 2.5}
+    {"id": "spoke", "name": "Spoke", "unlock_cost": 0, "enabled": true, "spoke_count": 6, "rim_width": 3.0, "style": "spoke"},
+    {"id": "disc", "name": "Disc", "unlock_cost": 22, "enabled": true, "spoke_count": 0, "rim_width": 5.0, "style": "disc"},
+    {"id": "star", "name": "Star", "unlock_cost": 28, "enabled": true, "spoke_count": 5, "rim_width": 3.5, "style": "star"},
+    {"id": "mesh", "name": "Mesh", "unlock_cost": 36, "enabled": true, "spoke_count": 10, "rim_width": 2.5, "style": "mesh"},
+    {"id": "arc_ring", "name": "Arc Ring", "unlock_cost": 48, "enabled": true, "spoke_count": 0, "rim_width": 4.0, "style": "hubless"}
   ]
 }

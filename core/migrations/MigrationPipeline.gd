@@ -3,7 +3,7 @@ extends RefCounted
 
 ## Deterministic forward-only save migrations.
 
-const CURRENT_VERSION := 2
+const CURRENT_VERSION := 3
 
 
 static func migrate_to_current(data: Dictionary) -> Dictionary:
@@ -17,6 +17,9 @@ static func migrate_to_current(data: Dictionary) -> Dictionary:
 			1:
 				current = MigrationV1ToV2.migrate(current)
 				version = 2
+			2:
+				current = MigrationV2ToV3.migrate(current)
+				version = 3
 			_:
 				push_error("No migration path from schema_version %s" % version)
 				break

@@ -7,7 +7,9 @@ var desc_label: Label
 var status_label: Label
 var arc_label: Label
 var stats_box: VBoxContainer
-var preview: VehiclePreview
+var preview_host: Control
+var preview: VehicleVisual
+var _spin: float = 0.0
 
 
 func _ready() -> void:
@@ -21,20 +23,33 @@ func _ready() -> void:
 	_refresh()
 
 
+func _process(delta: float) -> void:
+	_spin += delta
+	if preview:
+		preview.showcase_time = _spin
+		preview.queue_redraw()
+
+
 func _build() -> void:
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 28)
 	margin.add_theme_constant_override("margin_right", 28)
-	margin.add_theme_constant_override("margin_top", 20)
-	margin.add_theme_constant_override("margin_bottom", 20)
+	margin.add_theme_constant_override("margin_top", 18)
+	margin.add_theme_constant_override("margin_bottom", 18)
 	add_child(margin)
 	var root := VBoxContainer.new()
 	root.add_theme_constant_override("separation", 10)
 	margin.add_child(root)
-	root.add_child(UiKit.title("Garage", 40))
+
+	var header := HBoxContainer.new()
+	root.add_child(header)
+	var title := UiKit.title("GARAGE", 36)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(title)
 	arc_label = UiKit.body("", 18)
-	root.add_child(arc_label)
+	arc_label.add_theme_color_override("font_color", UiKit.CYAN)
+	header.add_child(arc_label)
 
 	var body := HBoxContainer.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -43,31 +58,40 @@ func _build() -> void:
 
 	var left := VBoxContainer.new()
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.size_flags_stretch_ratio = 1.15
 	left.add_theme_constant_override("separation", 8)
 	body.add_child(left)
 
-	preview = VehiclePreview.new()
-	preview.custom_minimum_size = Vector2(360, 180)
-	left.add_child(preview)
+	preview_host = Control.new()
+	preview_host.custom_minimum_size = Vector2(420, 260)
+	preview_host.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left.add_child(preview_host)
+	preview = VehicleVisual.new()
+	preview.position = Vector2(210, 150)
+	preview_host.add_child(preview)
+
 	name_label = UiKit.body("", 26)
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_label.add_theme_color_override("font_color", UiKit.CYAN)
 	left.add_child(name_label)
-	desc_label = UiKit.body("", 16)
+	desc_label = UiKit.body("", 15)
+	desc_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	left.add_child(desc_label)
-	status_label = UiKit.body("", 16)
+	status_label = UiKit.body("", 15)
+	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	left.add_child(status_label)
 
 	var nav := HBoxContainer.new()
+	nav.alignment = BoxContainer.ALIGNMENT_CENTER
 	nav.add_theme_constant_override("separation", 10)
 	left.add_child(nav)
-	var prev := UiKit.button("Previous", Vector2(140, 44))
+	var prev := UiKit.pill_button("PREV", Vector2(110, 40))
 	prev.pressed.connect(_prev)
-	var nxt := UiKit.button("Next", Vector2(140, 44))
+	var nxt := UiKit.pill_button("NEXT", Vector2(110, 40))
 	nxt.pressed.connect(_next)
 	nav.add_child(prev)
 	nav.add_child(nxt)
-
-	var select_btn := UiKit.button("Select / Unlock")
+	var select_btn := UiKit.primary_button("SELECT", Vector2(200, 48))
 	select_btn.pressed.connect(_select_or_unlock)
 	left.add_child(select_btn)
 
@@ -75,37 +99,55 @@ func _build() -> void:
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.add_theme_constant_override("separation", 8)
 	body.add_child(right)
-	right.add_child(UiKit.body("Upgrades", 22))
+	right.add_child(UiKit.body("UPGRADES", 18))
 	stats_box = VBoxContainer.new()
 	stats_box.add_theme_constant_override("separation", 8)
 	right.add_child(stats_box)
 
-	right.add_child(UiKit.body("Customization", 22))
-	right.add_child(_custom_row("Paint", "paint", FeatureFlags.available_customization_list("paint")))
-	right.add_child(_custom_row("Arc Glow", "glow", FeatureFlags.available_customization_list("glow")))
-	right.add_child(_custom_row("Rims", "rim", FeatureFlags.available_customization_list("rims")))
+	right.add_child(UiKit.body("PAINT", 14))
+	right.add_child(_swatch_row("paint", FeatureFlags.available_customization_list("paint")))
+	right.add_child(UiKit.body("ARC GLOW", 14))
+	right.add_child(_swatch_row("glow", FeatureFlags.available_customization_list("glow")))
+	right.add_child(UiKit.body("RIMS", 14))
+	right.add_child(_rim_row(FeatureFlags.available_customization_list("rims")))
 
-	var back := UiKit.button("Back", Vector2(180, 46))
+	var back := UiKit.pill_button("BACK", Vector2(140, 42))
 	back.pressed.connect(GameState.go_to_menu)
 	root.add_child(back)
 
 
-func _custom_row(label: String, kind: String, items: Array) -> HBoxContainer:
+func _swatch_row(kind: String, items: Array) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
-	var caption := UiKit.body(label, 16)
-	caption.custom_minimum_size = Vector2(90, 0)
-	row.add_child(caption)
+	var custom := SaveManager.customization()
 	for item in items:
 		var item_id := str(item.get("id", ""))
 		var cost := int(item.get("unlock_cost", 0))
 		var unlocked := SaveManager.is_customization_unlocked(kind, item_id)
-		var text := str(item.get("name", item_id))
-		if not unlocked:
-			text += " (%d)" % cost
-		var btn := UiKit.button(text, Vector2(120, 36))
-		btn.add_theme_font_size_override("font_size", 14)
+		var selected := str(custom.get(kind, "")) == item_id
+		var btn := UiKit.swatch(Color.html(str(item.get("color", "#3cf0ff"))), selected, not unlocked)
 		btn.pressed.connect(func(): _choose_custom(kind, item_id, cost))
+		row.add_child(btn)
+	return row
+
+
+func _rim_row(items: Array) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	var custom := SaveManager.customization()
+	for item in items:
+		var item_id := str(item.get("id", ""))
+		var cost := int(item.get("unlock_cost", 0))
+		var unlocked := SaveManager.is_customization_unlocked("rim", item_id)
+		var selected := str(custom.get("rim", "")) == item_id
+		var label := str(item.get("name", item_id))
+		if not unlocked:
+			label += " %d" % cost
+		var btn := UiKit.pill_button(label, Vector2(92, 34))
+		btn.add_theme_font_size_override("font_size", 12)
+		if selected:
+			btn.modulate = Color(0.7, 1.0, 1.0)
+		btn.pressed.connect(func(): _choose_custom("rim", item_id, cost))
 		row.add_child(btn)
 	return row
 
@@ -132,20 +174,39 @@ func _current_id() -> String:
 
 
 func _refresh() -> void:
-	arc_label.text = "Arc  %d" % SaveManager.get_arc()
+	arc_label.text = "ARC  %d" % SaveManager.get_arc()
 	var def := ContentRegistry.get_vehicle(_current_id())
-	name_label.text = str(def.get("name", "Vehicle"))
+	name_label.text = str(def.get("name", "Vehicle")).to_upper()
 	desc_label.text = str(def.get("description", ""))
 	var unlocked := SaveManager.is_vehicle_unlocked(_current_id())
 	var selected := SaveManager.selected_vehicle_id() == _current_id()
 	if selected:
-		status_label.text = "Selected"
+		status_label.text = "SELECTED"
 	elif unlocked:
-		status_label.text = "Unlocked"
+		status_label.text = "UNLOCKED"
 	else:
-		status_label.text = "Locked  ·  %d Arc" % int(def.get("unlock_cost", 0))
-	preview.show_vehicle(def)
+		status_label.text = "LOCKED  ·  %d ARC" % int(def.get("unlock_cost", 0))
+	var cosmetics := _preview_cosmetics(def)
+	preview.show_showcase(def, cosmetics["paint"], cosmetics["glow"], cosmetics["rim"])
 	_rebuild_upgrades(def)
+
+
+func _preview_cosmetics(def: Dictionary) -> Dictionary:
+	var custom := SaveManager.customization()
+	var paint := Color.html(str(def.get("visual", {}).get("body_color", "#3cf0ff")))
+	if str(custom.get("paint", "stock")) != "stock":
+		for item in ContentRegistry.customization.get("paint", []):
+			if str(item.get("id", "")) == str(custom.get("paint", "")):
+				paint = Color.html(str(item.get("color", "#3cf0ff")))
+	var glow := Color(0.24, 0.94, 1.0)
+	for item in ContentRegistry.customization.get("glow", []):
+		if str(item.get("id", "")) == str(custom.get("glow", "cyan")):
+			glow = Color.html(str(item.get("color", "#3cf0ff")))
+	var rim := {"spoke_count": 6, "rim_width": 3.0, "style": "spoke"}
+	for item in ContentRegistry.customization.get("rims", []):
+		if str(item.get("id", "")) == str(custom.get("rim", "spoke")):
+			rim = item
+	return {"paint": paint, "glow": glow, "rim": rim}
 
 
 func _rebuild_upgrades(def: Dictionary) -> void:
@@ -155,26 +216,29 @@ func _rebuild_upgrades(def: Dictionary) -> void:
 	for category in ContentRegistry.upgrades.get("categories", []):
 		var cid := str(category.get("id", ""))
 		var level := SaveManager.get_upgrade_level(_current_id(), cid)
+		var card := UiKit.panel()
 		var row := VBoxContainer.new()
+		row.add_theme_constant_override("separation", 4)
+		card.add_child(row)
 		var header := HBoxContainer.new()
-		var label := UiKit.body("%s  Lv %d/5" % [str(category.get("name", cid)), level], 16)
+		var label := UiKit.body("%s   %d/5" % [str(category.get("name", cid)).to_upper(), level], 15)
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		header.add_child(label)
 		if unlocked and level < 5:
 			var next := ContentRegistry.get_upgrade_level_data(cid, level + 1)
-			var buy := UiKit.button("Upgrade %d" % int(next.get("cost", 0)), Vector2(140, 34))
-			buy.add_theme_font_size_override("font_size", 14)
+			var buy := UiKit.pill_button("%d ARC" % int(next.get("cost", 0)), Vector2(100, 32))
+			buy.add_theme_font_size_override("font_size", 13)
 			buy.pressed.connect(func(): _buy(cid))
 			header.add_child(buy)
 		row.add_child(header)
-		row.add_child(UiKit.bar(float(level), 5.0))
-		stats_box.add_child(row)
+		row.add_child(UiKit.body(str(category.get("blurb", "")), 12))
+		row.add_child(UiKit.bar(float(level), 5.0, UiKit.CYAN if cid != "landing_boost" else UiKit.MAGENTA))
+		stats_box.add_child(card)
 
 
 func _buy(category: String) -> void:
 	if SaveManager.buy_upgrade(_current_id(), category):
 		_refresh()
-		arc_label.text = "Arc  %d" % SaveManager.get_arc()
 	else:
 		status_label.text = "Cannot upgrade — check Arc or max level."
 
@@ -205,59 +269,3 @@ func _next() -> void:
 		return
 	index = (index + 1) % vehicle_ids.size()
 	_refresh()
-
-
-class VehiclePreview:
-	extends Control
-	var def: Dictionary = {}
-
-	func show_vehicle(vehicle_def: Dictionary) -> void:
-		def = vehicle_def
-		queue_redraw()
-
-	func _draw() -> void:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.08, 0.13, 1.0), true)
-		if def.is_empty():
-			return
-		var paint := Color.html(str(def.get("visual", {}).get("body_color", "#3cf0ff")))
-		var custom := SaveManager.customization()
-		if str(custom.get("paint", "stock")) != "stock":
-			for item in ContentRegistry.customization.get("paint", []):
-				if str(item.get("id", "")) == str(custom.get("paint", "")):
-					paint = Color.html(str(item.get("color", "#3cf0ff")))
-		var glow := Color(0.24, 0.94, 1.0)
-		for item in ContentRegistry.customization.get("glow", []):
-			if str(item.get("id", "")) == str(custom.get("glow", "cyan")):
-				glow = Color.html(str(item.get("color", "#3cf0ff")))
-		var cx := size.x * 0.5
-		var cy := size.y * 0.62
-		var radius := float(def.get("physics", {}).get("wheel_radius", 18.0))
-		var half := float(def.get("physics", {}).get("wheelbase", 76.0)) * 0.5
-		_wheel(Vector2(cx - half, cy + 18), radius, glow, paint)
-		_wheel(Vector2(cx + half, cy + 18), radius, glow, paint)
-		draw_line(Vector2(cx - half, cy + 18), Vector2(cx - half, cy - 6), glow, 2.0)
-		draw_line(Vector2(cx + half, cy + 18), Vector2(cx + half, cy - 6), glow, 2.0)
-		var w := float(def.get("geometry", {}).get("chassis_width", 70.0))
-		var h := float(def.get("geometry", {}).get("chassis_height", 16.0))
-		if str(def.get("type", "bike")) == "bike":
-			draw_colored_polygon(PackedVector2Array([
-				Vector2(cx - w * 0.45, cy),
-				Vector2(cx - w * 0.1, cy - h),
-				Vector2(cx + w * 0.35, cy - h * 1.1),
-				Vector2(cx + w * 0.48, cy),
-			]), paint)
-			draw_circle(Vector2(cx + 16, cy - 28), 9.0, Color(0.92, 0.95, 1, 1))
-		else:
-			draw_colored_polygon(PackedVector2Array([
-				Vector2(cx - w * 0.5, cy + 4),
-				Vector2(cx - w * 0.3, cy - h),
-				Vector2(cx + w * 0.28, cy - h * 1.15),
-				Vector2(cx + w * 0.5, cy + 4),
-			]), paint)
-
-
-	func _wheel(center: Vector2, radius: float, glow: Color, paint: Color) -> void:
-		draw_circle(center, radius, Color(0.08, 0.1, 0.14))
-		draw_arc(center, radius - 1.0, 0.0, TAU, 24, Color(0.8, 0.85, 0.9), 2.0)
-		draw_circle(center, radius * 0.35, paint)
-		draw_circle(center, radius + 3.0, Color(glow.r, glow.g, glow.b, 0.12))

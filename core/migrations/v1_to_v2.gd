@@ -19,7 +19,6 @@ static func migrate(data: Dictionary) -> Dictionary:
 	if not next.has("settings") or typeof(next["settings"]) != TYPE_DICTIONARY:
 		next["settings"] = {
 			"audio_enabled": true,
-			"touch_controls": true,
 		}
 	if not next.has("challenge_progress") or typeof(next["challenge_progress"]) != TYPE_DICTIONARY:
 		next["challenge_progress"] = {}

@@ -4,7 +4,8 @@ extends Node
 
 signal save_changed
 
-const CURRENT_VERSION := 2
+const CURRENT_VERSION := 3
+const UPGRADE_KEYS := ["engine", "suspension", "grip", "air_spin", "landing_boost"]
 
 var data: Dictionary = {}
 var loaded: bool = false
@@ -12,6 +13,16 @@ var loaded: bool = false
 
 func _ready() -> void:
 	load_save()
+
+
+func default_upgrade_block() -> Dictionary:
+	return {
+		"engine": 1,
+		"suspension": 1,
+		"grip": 1,
+		"air_spin": 1,
+		"landing_boost": 1,
+	}
 
 
 func default_save() -> Dictionary:
@@ -24,13 +35,7 @@ func default_save() -> Dictionary:
 		"unlocked_vehicles": [starter],
 		"selected_vehicle": starter,
 		"upgrades": {
-			starter: {
-				"engine": 1,
-				"suspension": 1,
-				"tires": 1,
-				"fuel": 1,
-				"air_control": 1,
-			}
+			starter: default_upgrade_block(),
 		},
 		"highscores": [],
 		"best_distance": 0.0,
@@ -44,7 +49,6 @@ func default_save() -> Dictionary:
 		},
 		"settings": {
 			"audio_enabled": true,
-			"touch_controls": true,
 		},
 		"challenge_progress": {},
 	}
@@ -250,13 +254,9 @@ func _ensure_upgrade_block(vehicle_id: String) -> void:
 	if not data.has("upgrades") or typeof(data["upgrades"]) != TYPE_DICTIONARY:
 		data["upgrades"] = {}
 	if not data["upgrades"].has(vehicle_id):
-		data["upgrades"][vehicle_id] = {
-			"engine": 1,
-			"suspension": 1,
-			"tires": 1,
-			"fuel": 1,
-			"air_control": 1,
-		}
+		data["upgrades"][vehicle_id] = default_upgrade_block()
+	else:
+		data["upgrades"][vehicle_id] = _sanitize_upgrade_block(data["upgrades"][vehicle_id])
 
 
 func _apply_defaults(raw: Dictionary) -> Dictionary:
@@ -286,10 +286,17 @@ func _apply_defaults(raw: Dictionary) -> Dictionary:
 
 func _ensure_upgrade_block_on(target: Dictionary, vehicle_id: String) -> void:
 	if not target["upgrades"].has(vehicle_id):
-		target["upgrades"][vehicle_id] = {
-			"engine": 1,
-			"suspension": 1,
-			"tires": 1,
-			"fuel": 1,
-			"air_control": 1,
-		}
+		target["upgrades"][vehicle_id] = default_upgrade_block()
+	else:
+		target["upgrades"][vehicle_id] = _sanitize_upgrade_block(target["upgrades"][vehicle_id])
+
+
+func _sanitize_upgrade_block(block: Variant) -> Dictionary:
+	var src: Dictionary = block if typeof(block) == TYPE_DICTIONARY else {}
+	var clean := default_upgrade_block()
+	clean["engine"] = clampi(int(src.get("engine", 1)), 1, 5)
+	clean["suspension"] = clampi(int(src.get("suspension", 1)), 1, 5)
+	clean["grip"] = clampi(int(src.get("grip", src.get("tires", 1))), 1, 5)
+	clean["air_spin"] = clampi(int(src.get("air_spin", src.get("air_control", 1))), 1, 5)
+	clean["landing_boost"] = clampi(int(src.get("landing_boost", 1)), 1, 5)
+	return clean
