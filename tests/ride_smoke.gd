@@ -1,0 +1,78 @@
+extends Node
+
+## Runs Infinite Ride with throttle held and reports whether the vehicle stays alive and moves.
+
+
+func _ready() -> void:
+	GameState.current_mode = "infinite"
+	var packed: PackedScene = load("res://scenes/ride.tscn")
+	var ride: Node = packed.instantiate()
+	add_child(ride)
+	await get_tree().process_frame
+	await get_tree().physics_frame
+
+	var vehicle: VehicleRig = ride.vehicle
+	if vehicle == null or vehicle.chassis == null:
+		print("FAIL  vehicle missing")
+		get_tree().quit(1)
+		return
+
+	var start_x := vehicle.get_follow_position().x
+	var start_y := vehicle.get_follow_position().y
+	var max_speed := 0.0
+	print("START pos=(%.1f, %.1f) fuel=%.1f" % [start_x, start_y, vehicle.fuel])
+	print("CHASSIS %s WHEELS rear=%s front=%s" % [
+		str(vehicle.chassis.global_position),
+		str(vehicle.rear_wheel.global_position),
+		str(vehicle.front_wheel.global_position),
+	])
+
+	Input.action_press("accelerate")
+	for i in 180:
+		if i in [1, 10, 30, 60, 120]:
+			print("t=%d chassis=%s vel=%s hits=%d rear=%s front=%s alive=%s head=%d grounded=%s" % [
+				i,
+				str(vehicle.chassis.global_position),
+				str(vehicle.chassis.linear_velocity),
+				vehicle.chassis.get_colliding_bodies().size(),
+				str(vehicle.rear_wheel.global_position),
+				str(vehicle.front_wheel.global_position),
+				str(vehicle.alive),
+				vehicle._head_hits,
+				str(vehicle.grounded),
+			])
+		max_speed = maxf(max_speed, vehicle.get_follow_velocity().length())
+		await get_tree().physics_frame
+	Input.action_release("accelerate")
+
+	var pos := vehicle.get_follow_position()
+	var speed := vehicle.get_follow_velocity().length()
+	print("AFTER 3s pos=(%.1f, %.1f) speed=%.1f alive=%s grounded=%s fuel=%.1f dist=%.1f" % [
+		pos.x, pos.y, speed, str(vehicle.alive), str(vehicle.grounded), vehicle.fuel, vehicle.distance_m()
+	])
+
+	var ok := true
+	if not vehicle.alive:
+		print("FAIL  vehicle crashed during smoke throttle")
+		ok = false
+	if pos.x < start_x + 120.0:
+		print("FAIL  vehicle did not travel forward")
+		ok = false
+	if max_speed < 80.0:
+		print("FAIL  vehicle never reached ride speed (max=%.1f end=%.1f)" % [max_speed, speed])
+		ok = false
+	var ground := 470.0
+	if ride.terrain:
+		ground = ride.terrain.height_at(pos.x)
+	if pos.y > ground - 8.0:
+		print("FAIL  chassis sank into terrain (ground=%.1f)" % ground)
+		ok = false
+	if pos.y < ground - 220.0:
+		print("FAIL  vehicle launched off the world")
+		ok = false
+	if vehicle.fuel >= vehicle.fuel_capacity:
+		print("FAIL  fuel did not drain")
+		ok = false
+
+	print("=== Ride smoke %s ===" % ("OK" if ok else "FAILED"))
+	get_tree().quit(0 if ok else 1)

@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "levels": [
+    {
+      "id": "first_ridge",
+      "name": "First Ridge",
+      "enabled": true,
+      "description": "Ease onto the throttle and cover 900 meters of rolling dirt.",
+      "reward_arc": 30,
+      "goal": {"type": "distance", "value": 900, "label": "Ride 900 m"},
+      "terrain": {
+        "seed": 11,
+        "length": 2800,
+        "base_y": 460,
+        "profile": "rolling",
+        "amplitude": 46,
+        "points": []
+      }
+    },
+    {
+      "id": "flip_school",
+      "name": "Flip School",
+      "enabled": true,
+      "description": "Hit the ramps and land three clean flips.",
+      "reward_arc": 40,
+      "goal": {"type": "flips", "value": 3, "label": "Land 3 flips"},
+      "terrain": {
+        "seed": 22,
+        "length": 3200,
+        "base_y": 470,
+        "profile": "ramps",
+        "amplitude": 70,
+        "points": []
+      }
+    },
+    {
+      "id": "crystal_run",
+      "name": "Crystal Run",
+      "enabled": true,
+      "description": "Collect 12 Arc crystals before the finish ridge.",
+      "reward_arc": 45,
+      "goal": {"type": "arc", "value": 12, "label": "Collect 12 Arc"},
+      "terrain": {
+        "seed": 33,
+        "length": 3000,
+        "base_y": 455,
+        "profile": "valleys",
+        "amplitude": 58,
+        "points": []
+      }
+    },
+    {
+      "id": "night_trial",
+      "name": "Night Trial",
+      "enabled": true,
+      "description": "Reach 1100 meters in under 45 seconds.",
+      "reward_arc": 55,
+      "goal": {"type": "time_trial", "value": 1100, "time_limit": 45, "label": "1100 m under 45 s"},
+      "terrain": {
+        "seed": 44,
+        "length": 3400,
+        "base_y": 450,
+        "profile": "jumps",
+        "amplitude": 64,
+        "points": []
+      }
+    },
+    {
+      "id": "clean_line",
+      "name": "Clean Line",
+      "enabled": true,
+      "description": "Ride 1000 meters without crashing.",
+      "reward_arc": 50,
+      "goal": {"type": "no_crash", "value": 1000, "label": "1000 m, no crash"},
+      "terrain": {
+        "seed": 55,
+        "length": 3000,
+        "base_y": 465,
+        "profile": "rolling",
+        "amplitude": 40,
+        "points": []
+      }
+    },
+    {
+      "id": "cyber_gauntlet",
+      "name": "Cyber Gauntlet",
+      "enabled": false,
+      "early_access_gate": "upcoming_cyber_pack",
+      "description": "Upcoming neon gauntlet. Gated until the cyber pack ships.",
+      "reward_arc": 90,
+      "goal": {"type": "flips", "value": 8, "label": "Land 8 flips"},
+      "terrain": {
+        "seed": 77,
+        "length": 4000,
+        "base_y": 440,
+        "profile": "jumps",
+        "amplitude": 90,
+        "points": []
+      }
+    },
+    {
+      "id": "reactor_sprint",
+      "name": "Reactor Sprint",
+      "enabled": false,
+      "early_access_gate": "upcoming_cyber_pack",
+      "description": "Upcoming time trial through reactor canyons.",
+      "reward_arc": 100,
+      "goal": {"type": "time_trial", "value": 1600, "time_limit": 40, "label": "1600 m under 40 s"},
+      "terrain": {
+        "seed": 88,
+        "length": 4200,
+        "base_y": 430,
+        "profile": "valleys",
+        "amplitude": 80,
+        "points": []
+      }
+    }
+  ]
+}

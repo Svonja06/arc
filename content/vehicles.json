@@ -1,0 +1,191 @@
+{
+  "schema_version": 1,
+  "vehicles": [
+    {
+      "id": "starter_dirt_bike",
+      "name": "Starter Dirt Bike",
+      "type": "bike",
+      "enabled": true,
+      "unlock_cost": 0,
+      "description": "A nimble starter bike with forgiving suspension and honest torque.",
+      "physics": {
+        "chassis_mass": 7.5,
+        "wheel_mass": 1.1,
+        "wheel_radius": 18.0,
+        "wheelbase": 76.0,
+        "suspension_rest": 20.0,
+        "suspension_travel": 14.0,
+        "suspension_stiffness": 92.0,
+        "suspension_damping": 7.2,
+        "engine_torque": 22000.0,
+        "brake_torque": 14000.0,
+        "air_torque": 11000.0,
+        "max_speed": 540.0,
+        "fuel_capacity": 100.0,
+        "fuel_drain": 3.8,
+        "grip": 1.05,
+        "drive": "rwd"
+      },
+      "geometry": {
+        "chassis_width": 68.0,
+        "chassis_height": 16.0,
+        "head_offset": [16.0, -24.0],
+        "head_radius": 9.0
+      },
+      "visual": {
+        "body_color": "#3cf0ff",
+        "accent_color": "#7a5cff",
+        "seat_color": "#1b2438"
+      }
+    },
+    {
+      "id": "neon_stunt_bike",
+      "name": "Neon Stunt Bike",
+      "type": "bike",
+      "enabled": true,
+      "unlock_cost": 120,
+      "description": "Light chassis, snappy air control, built for chained flips.",
+      "physics": {
+        "chassis_mass": 6.2,
+        "wheel_mass": 0.95,
+        "wheel_radius": 17.0,
+        "wheelbase": 72.0,
+        "suspension_rest": 18.0,
+        "suspension_travel": 12.0,
+        "suspension_stiffness": 110.0,
+        "suspension_damping": 6.4,
+        "engine_torque": 25000.0,
+        "brake_torque": 15000.0,
+        "air_torque": 15000.0,
+        "max_speed": 590.0,
+        "fuel_capacity": 88.0,
+        "fuel_drain": 4.4,
+        "grip": 0.98,
+        "drive": "rwd"
+      },
+      "geometry": {
+        "chassis_width": 64.0,
+        "chassis_height": 14.0,
+        "head_offset": [15.0, -22.0],
+        "head_radius": 8.5
+      },
+      "visual": {
+        "body_color": "#ff4fd8",
+        "accent_color": "#3cf0ff",
+        "seat_color": "#221433"
+      }
+    },
+    {
+      "id": "dune_buggy",
+      "name": "Dune Buggy",
+      "type": "car",
+      "enabled": true,
+      "unlock_cost": 180,
+      "description": "Wide stance, all-wheel drive, and a roll cage that forgives messy landings.",
+      "physics": {
+        "chassis_mass": 11.0,
+        "wheel_mass": 1.6,
+        "wheel_radius": 20.0,
+        "wheelbase": 92.0,
+        "suspension_rest": 22.0,
+        "suspension_travel": 16.0,
+        "suspension_stiffness": 120.0,
+        "suspension_damping": 8.5,
+        "engine_torque": 28000.0,
+        "brake_torque": 18000.0,
+        "air_torque": 9000.0,
+        "max_speed": 560.0,
+        "fuel_capacity": 120.0,
+        "fuel_drain": 4.1,
+        "grip": 1.18,
+        "drive": "awd"
+      },
+      "geometry": {
+        "chassis_width": 96.0,
+        "chassis_height": 22.0,
+        "head_offset": [0.0, -28.0],
+        "head_radius": 12.0
+      },
+      "visual": {
+        "body_color": "#ffb347",
+        "accent_color": "#3cf0ff",
+        "seat_color": "#2a2114"
+      }
+    },
+    {
+      "id": "arc_monster_truck",
+      "name": "Arc Monster Truck",
+      "type": "car",
+      "enabled": true,
+      "unlock_cost": 260,
+      "description": "Huge wheels and a deep fuel tank. Slow to rotate, unstoppable on rough hills.",
+      "physics": {
+        "chassis_mass": 14.5,
+        "wheel_mass": 2.4,
+        "wheel_radius": 26.0,
+        "wheelbase": 104.0,
+        "suspension_rest": 28.0,
+        "suspension_travel": 20.0,
+        "suspension_stiffness": 140.0,
+        "suspension_damping": 9.5,
+        "engine_torque": 34000.0,
+        "brake_torque": 22000.0,
+        "air_torque": 7500.0,
+        "max_speed": 520.0,
+        "fuel_capacity": 150.0,
+        "fuel_drain": 5.0,
+        "grip": 1.28,
+        "drive": "awd"
+      },
+      "geometry": {
+        "chassis_width": 110.0,
+        "chassis_height": 26.0,
+        "head_offset": [0.0, -34.0],
+        "head_radius": 14.0
+      },
+      "visual": {
+        "body_color": "#5cff9a",
+        "accent_color": "#3cf0ff",
+        "seat_color": "#14241c"
+      }
+    },
+    {
+      "id": "cyber_hover_bike",
+      "name": "Cyber Hover Bike",
+      "type": "bike",
+      "enabled": false,
+      "early_access_gate": "upcoming_cyber_pack",
+      "unlock_cost": 400,
+      "description": "Upcoming cyber pack vehicle. Hidden until the pack ships.",
+      "physics": {
+        "chassis_mass": 6.0,
+        "wheel_mass": 0.9,
+        "wheel_radius": 16.0,
+        "wheelbase": 70.0,
+        "suspension_rest": 16.0,
+        "suspension_travel": 10.0,
+        "suspension_stiffness": 130.0,
+        "suspension_damping": 6.0,
+        "engine_torque": 27000.0,
+        "brake_torque": 15000.0,
+        "air_torque": 16000.0,
+        "max_speed": 640.0,
+        "fuel_capacity": 80.0,
+        "fuel_drain": 4.8,
+        "grip": 1.0,
+        "drive": "rwd"
+      },
+      "geometry": {
+        "chassis_width": 62.0,
+        "chassis_height": 14.0,
+        "head_offset": [14.0, -20.0],
+        "head_radius": 8.0
+      },
+      "visual": {
+        "body_color": "#9b7bff",
+        "accent_color": "#3cf0ff",
+        "seat_color": "#16122a"
+      }
+    }
+  ]
+}
