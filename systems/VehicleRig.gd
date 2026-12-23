@@ -1,12 +1,11 @@
 class_name VehicleRig
 extends Node2D
 
-## 2D physics rig: chassis + two sprung wheels, air pitch, fuel, flips, crash.
+## 2D physics rig: chassis + two sprung wheels, Rider throttle/spin, flips, crash.
 
 signal crashed(reason: String)
 signal flipped(total_flips: int, combo: int)
-signal landed_smooth(boost: float)
-signal fuel_changed(current: float, capacity: float)
+signal landed_smooth(boost: float, combo: int)
 signal pickup_collected(kind: String)
 
 const LAYER_TERRAIN := 1
@@ -25,22 +24,21 @@ var front_pin: PinJoint2D
 var rear_spring: DampedSpringJoint2D
 var front_spring: DampedSpringJoint2D
 var head_sensor: Area2D
-var visual: Node2D
+var visual: VehicleVisual
 
 var throttle: float = 0.0
-var brake: float = 0.0
-var fuel: float = 100.0
-var fuel_capacity: float = 100.0
 var alive: bool = true
 var grounded: bool = false
 var flips: int = 0
 var combo: int = 0
 var air_rotation: float = 0.0
+var air_flips: int = 0
 var was_airborne: bool = false
-var crash_grace: float = 0.85
+var crash_grace: float = 0.9
 var paint_color: Color = Color(0.24, 0.94, 1.0)
 var glow_color: Color = Color(0.24, 0.94, 1.0)
-var rim_style: Dictionary = {"spoke_count": 6, "rim_width": 3.0}
+var rim_style: Dictionary = {"spoke_count": 6, "rim_width": 3.0, "style": "spoke"}
+var last_landing_combo: int = 0
 
 var _head_hits: int = 0
 var _built: bool = false
@@ -50,11 +48,9 @@ func setup(def: Dictionary, tuned_physics: Dictionary, cosmetics: Dictionary) ->
 	vehicle_def = def
 	physics = tuned_physics
 	vehicle_type = str(def.get("type", "bike"))
-	fuel_capacity = float(physics.get("fuel_capacity", 100.0))
-	fuel = fuel_capacity
 	paint_color = Color.html(str(cosmetics.get("paint_color", def.get("visual", {}).get("body_color", "#3cf0ff"))))
 	glow_color = Color.html(str(cosmetics.get("glow_color", "#3cf0ff")))
-	rim_style = cosmetics.get("rim", {"spoke_count": 6, "rim_width": 3.0})
+	rim_style = cosmetics.get("rim", {"spoke_count": 6, "rim_width": 3.0, "style": "spoke"})
 	_build_rig()
 
 
@@ -91,21 +87,19 @@ func distance_m() -> float:
 	return maxf(get_follow_position().x / 10.0, 0.0)
 
 
-func add_fuel(amount: float) -> void:
-	fuel = minf(fuel_capacity, fuel + amount)
-	fuel_changed.emit(fuel, fuel_capacity)
-
-
 func apply_boost(amount: float) -> void:
 	if chassis:
-		chassis.apply_central_impulse(Vector2(amount * chassis.mass * 0.35, 0.0))
-		rear_wheel.apply_central_impulse(Vector2(amount * rear_wheel.mass * 0.2, 0.0))
-		front_wheel.apply_central_impulse(Vector2(amount * front_wheel.mass * 0.2, 0.0))
+		chassis.apply_central_impulse(Vector2(amount * chassis.mass * 0.42, 0.0))
+		rear_wheel.apply_central_impulse(Vector2(amount * rear_wheel.mass * 0.28, 0.0))
+		front_wheel.apply_central_impulse(Vector2(amount * front_wheel.mass * 0.22, 0.0))
 
 
-func set_controls(gas: float, brake_amount: float) -> void:
+func set_controls(gas: float, _brake_amount: float = 0.0) -> void:
 	throttle = clampf(gas, 0.0, 1.0)
-	brake = clampf(brake_amount, 0.0, 1.0)
+
+
+func set_throttle(gas: float) -> void:
+	throttle = clampf(gas, 0.0, 1.0)
 
 
 func _physics_process(delta: float) -> void:
@@ -114,14 +108,12 @@ func _physics_process(delta: float) -> void:
 	crash_grace = maxf(0.0, crash_grace - delta)
 	_update_grounded()
 	if alive:
-		_apply_drive(delta)
-		_apply_air_control()
-		_drain_fuel(delta)
+		_apply_drive()
+		_apply_air_control(delta)
 		_track_flips(delta)
 		_check_crash()
 	if visual:
 		visual.queue_redraw()
-	fuel_changed.emit(fuel, fuel_capacity)
 
 
 func _build_rig() -> void:
@@ -131,11 +123,10 @@ func _build_rig() -> void:
 	var rest := _rest()
 	var half := _half_base()
 
-	# Bikes keep the chassis from snagging on the contour; the rider head sensor handles crashes.
 	var chassis_mask := 0 if vehicle_type == "bike" else LAYER_TERRAIN
 	chassis = _make_body("Chassis", float(physics.get("chassis_mass", 8.0)), LAYER_CHASSIS, chassis_mask)
-	chassis.angular_damp = 1.1
-	chassis.linear_damp = 0.02
+	chassis.angular_damp = 1.35
+	chassis.linear_damp = 0.015
 	var chassis_shape := CollisionShape2D.new()
 	var rect := RectangleShape2D.new()
 	var geo: Dictionary = vehicle_def.get("geometry", {})
@@ -143,7 +134,7 @@ func _build_rig() -> void:
 	chassis_shape.shape = rect
 	chassis.add_child(chassis_shape)
 	var chassis_mat := PhysicsMaterial.new()
-	chassis_mat.friction = 0.4
+	chassis_mat.friction = 0.35
 	chassis_mat.bounce = 0.02
 	chassis.physics_material_override = chassis_mat
 	add_child(chassis)
@@ -172,7 +163,6 @@ func _build_rig() -> void:
 	rear_spring.node_b = rear_spring.get_path_to(rear_wheel)
 	front_spring.node_a = front_spring.get_path_to(chassis)
 	front_spring.node_b = front_spring.get_path_to(front_wheel)
-	# Pins hold the axles; springs stay light so they add travel without fighting the pins.
 	rear_spring.stiffness = 18.0
 	front_spring.stiffness = 18.0
 	rear_spring.damping = 2.4
@@ -194,7 +184,7 @@ func _build_rig() -> void:
 	head_sensor.body_entered.connect(_on_head_body_entered)
 	head_sensor.body_exited.connect(_on_head_body_exited)
 
-	visual = VehicleDraw.new()
+	visual = VehicleVisual.new()
 	visual.rig = self
 	add_child(visual)
 	_built = true
@@ -215,14 +205,14 @@ func _make_body(body_name: String, mass: float, layer: int, mask: int) -> RigidB
 
 func _make_wheel(wheel_name: String, radius: float) -> RigidBody2D:
 	var wheel := _make_body(wheel_name, float(physics.get("wheel_mass", 1.2)), LAYER_WHEELS, LAYER_TERRAIN)
-	wheel.angular_damp = 0.15
+	wheel.angular_damp = 0.12
 	var shape := CollisionShape2D.new()
 	var circle := CircleShape2D.new()
 	circle.radius = radius
 	shape.shape = circle
 	wheel.add_child(shape)
 	var mat := PhysicsMaterial.new()
-	mat.friction = clampf(float(physics.get("grip", 1.0)) * 1.15, 0.8, 2.4)
+	mat.friction = clampf(float(physics.get("grip", 1.0)) * 1.22, 0.85, 2.6)
 	mat.bounce = 0.0
 	wheel.physics_material_override = mat
 	return wheel
@@ -232,7 +222,7 @@ func _make_pin(pin_name: String, local_pos: Vector2) -> PinJoint2D:
 	var pin := PinJoint2D.new()
 	pin.name = pin_name
 	pin.position = local_pos
-	pin.softness = 0.8
+	pin.softness = 0.7
 	return pin
 
 
@@ -263,53 +253,42 @@ func _update_grounded() -> void:
 	grounded = rear_hit or front_hit
 
 
-func _apply_drive(delta: float) -> void:
-	var engine := float(physics.get("engine_torque", 20000.0))
-	var brake_torque := float(physics.get("brake_torque", 12000.0))
-	var max_speed := float(physics.get("max_speed", 540.0))
+func _apply_drive() -> void:
+	var engine := float(physics.get("engine_torque", 42000.0))
+	var max_speed := float(physics.get("max_speed", 860.0))
 	var drive := str(physics.get("drive", "rwd"))
 	var speed := chassis.linear_velocity.x
-	if fuel <= 0.0:
-		throttle = 0.0
 	if throttle > 0.0 and speed < max_speed:
 		var torque := engine * throttle
 		rear_wheel.apply_torque(torque)
 		if drive == "awd":
-			front_wheel.apply_torque(torque * 0.72)
+			front_wheel.apply_torque(torque * 0.74)
 		if grounded:
-			chassis.apply_torque(-engine * 0.012 * throttle)
-			var drive_force := engine * 0.11 * throttle
+			# Slight wheelie lift while holding throttle on the track.
+			chassis.apply_torque(-engine * 0.008 * throttle)
+			var drive_force := engine * 0.16 * throttle
 			chassis.apply_central_force(Vector2(drive_force, 0.0))
-			rear_wheel.apply_central_force(Vector2(drive_force * 0.25, 0.0))
-			front_wheel.apply_central_force(Vector2(drive_force * 0.15, 0.0))
-	if brake > 0.0:
-		rear_wheel.apply_torque(-brake_torque * brake)
-		front_wheel.apply_torque(-brake_torque * brake)
-		if grounded:
-			chassis.apply_torque(engine * 0.01 * brake)
-		elif speed > 8.0:
-			chassis.apply_central_force(Vector2(-brake_torque * 0.04 * brake, 0.0))
-	# Soft speed clamp so upgrades feel faster without launching to infinity.
-	if chassis.linear_velocity.x > max_speed * 1.15:
-		chassis.linear_velocity.x = lerpf(chassis.linear_velocity.x, max_speed * 1.15, 0.2)
-	AudioSynth.set_engine_intensity(0.12 + throttle * 0.7 + clampf(absf(speed) / max_speed, 0.0, 0.3))
-	# Keep unused delta referenced for future damping tweaks.
-	if delta < 0.0:
-		pass
+			rear_wheel.apply_central_force(Vector2(drive_force * 0.28, 0.0))
+			front_wheel.apply_central_force(Vector2(drive_force * 0.16, 0.0))
+			var slope_assist := engine * 0.04 * throttle * float(physics.get("grip", 1.0))
+			chassis.apply_central_force(Vector2(slope_assist, 0.0))
+	if chassis.linear_velocity.x > max_speed * 1.22:
+		chassis.linear_velocity.x = lerpf(chassis.linear_velocity.x, max_speed * 1.22, 0.18)
+	AudioSynth.set_engine_intensity(0.16 + throttle * 0.72 + clampf(absf(speed) / max_speed, 0.0, 0.28))
 
 
-func _apply_air_control() -> void:
+func _apply_air_control(delta: float) -> void:
 	if grounded:
+		chassis.angular_damp = 1.35
 		return
-	var air := float(physics.get("air_torque", 10000.0))
-	var pitch := throttle - brake
-	if absf(pitch) > 0.01:
-		chassis.apply_torque(-pitch * air)
-
-
-func _drain_fuel(delta: float) -> void:
-	if throttle > 0.0 and fuel > 0.0:
-		fuel = maxf(0.0, fuel - float(physics.get("fuel_drain", 4.0)) * throttle * delta)
+	var air := float(physics.get("air_torque", 24000.0))
+	if throttle > 0.01:
+		chassis.angular_damp = 0.12
+		chassis.apply_torque(-throttle * air)
+	else:
+		# Releasing eases the spin so landings can be lined up.
+		chassis.angular_damp = lerpf(chassis.angular_damp, 3.4, 1.0 - exp(-7.0 * delta))
+		chassis.angular_velocity = lerpf(chassis.angular_velocity, 0.0, 1.0 - exp(-3.2 * delta))
 
 
 func _track_flips(delta: float) -> void:
@@ -320,19 +299,32 @@ func _track_flips(delta: float) -> void:
 			var count := int(floor(absf(air_rotation) / TAU))
 			flips += count
 			combo += count
+			air_flips += count
 			air_rotation -= signf(air_rotation) * TAU * float(count)
 			flipped.emit(flips, combo)
 			AudioSynth.play_flip()
 	elif was_airborne:
 		var impact := absf(chassis.linear_velocity.y)
-		if Scoring.landing_is_smooth(chassis.rotation, impact):
-			var boost := Scoring.landing_boost(chassis.linear_velocity.length())
+		var upside := absf(wrapf(chassis.rotation, -PI, PI)) > 1.55
+		if upside:
+			_die("Landed upside-down")
+		elif Scoring.landing_is_smooth(chassis.rotation, impact) and air_flips > 0:
+			var boost := Scoring.landing_boost(
+				chassis.linear_velocity.length(),
+				combo,
+				float(physics.get("landing_boost", 1.0))
+			)
 			apply_boost(boost)
-			landed_smooth.emit(boost)
+			last_landing_combo = combo
+			landed_smooth.emit(boost, combo)
+			AudioSynth.play_land()
+		elif Scoring.landing_is_smooth(chassis.rotation, impact):
+			combo = maxi(combo, 0)
 			AudioSynth.play_land()
 		else:
 			combo = 0
 		air_rotation = 0.0
+		air_flips = 0
 		was_airborne = false
 
 
@@ -342,10 +334,10 @@ func _check_crash() -> void:
 	if _head_hits > 0:
 		_die("Wrecked" if vehicle_type == "car" else "Rider down")
 		return
-	if vehicle_type == "car":
-		var upside := absf(wrapf(chassis.rotation, -PI, PI)) > 2.2
-		if upside and chassis.get_colliding_bodies().size() > 0:
-			_die("Rolled")
+	if grounded:
+		var tilt := absf(wrapf(chassis.rotation, -PI, PI))
+		if tilt > 1.85:
+			_die("Rolled" if vehicle_type == "car" else "Landed upside-down")
 
 
 func _die(reason: String) -> void:
@@ -368,89 +360,9 @@ func _on_head_body_exited(body: Node) -> void:
 
 
 func collect_pickup(kind: String) -> void:
-	if kind == "fuel":
-		add_fuel(fuel_capacity * 0.28)
-		AudioSynth.play_fuel()
+	if kind == "boost":
+		apply_boost(70.0 * float(physics.get("landing_boost", 1.0)))
+		AudioSynth.play_land()
 	else:
 		AudioSynth.play_crystal()
 	pickup_collected.emit(kind)
-
-
-class VehicleDraw:
-	extends Node2D
-	var rig: VehicleRig
-
-	func _draw() -> void:
-		if rig == null or rig.chassis == null:
-			return
-		var rear := to_local(rig.rear_wheel.global_position)
-		var front := to_local(rig.front_wheel.global_position)
-		var body := to_local(rig.chassis.global_position)
-		var rot := rig.chassis.global_rotation
-		var radius := float(rig.physics.get("wheel_radius", 18.0))
-		_draw_suspension(body, rear, rig.glow_color)
-		_draw_suspension(body, front, rig.glow_color)
-		_draw_wheel(rear, radius, rig.rear_wheel.global_rotation)
-		_draw_wheel(front, radius, rig.front_wheel.global_rotation)
-		_draw_chassis(body, rot)
-
-	func _draw_suspension(from: Vector2, to: Vector2, col: Color) -> void:
-		draw_line(from, to, Color(col.r, col.g, col.b, 0.35), 5.0)
-		draw_line(from, to, col, 2.0)
-
-	func _draw_wheel(center: Vector2, radius: float, rot: float) -> void:
-		draw_circle(center, radius + 3.0, Color(rig.glow_color.r, rig.glow_color.g, rig.glow_color.b, 0.16))
-		draw_circle(center, radius, Color(0.08, 0.1, 0.14, 1.0))
-		draw_arc(center, radius - 1.0, 0.0, TAU, 28, Color(0.75, 0.8, 0.88, 1.0), 2.4)
-		var spokes := int(rig.rim_style.get("spoke_count", 6))
-		var rim_w := float(rig.rim_style.get("rim_width", 3.0))
-		draw_arc(center, radius * 0.55, 0.0, TAU, 24, rig.paint_color, rim_w)
-		if spokes <= 0:
-			draw_circle(center, radius * 0.42, rig.paint_color.darkened(0.25))
-		else:
-			for i in spokes:
-				var a := rot + TAU * float(i) / float(spokes)
-				var tip := center + Vector2(cos(a), sin(a)) * (radius * 0.72)
-				draw_line(center, tip, rig.glow_color, 1.6)
-		draw_circle(center, 3.2, Color(0.9, 0.95, 1.0, 1.0))
-
-	func _draw_chassis(center: Vector2, rot: float) -> void:
-		var geo: Dictionary = rig.vehicle_def.get("geometry", {})
-		var w := float(geo.get("chassis_width", 70.0))
-		var h := float(geo.get("chassis_height", 16.0))
-		var xf := Transform2D(rot, center)
-		if rig.vehicle_type == "bike":
-			var pts := PackedVector2Array([
-				xf * Vector2(-w * 0.48, h * 0.15),
-				xf * Vector2(-w * 0.18, -h * 0.55),
-				xf * Vector2(w * 0.22, -h * 0.7),
-				xf * Vector2(w * 0.5, -h * 0.1),
-				xf * Vector2(w * 0.28, h * 0.45),
-				xf * Vector2(-w * 0.4, h * 0.4),
-			])
-			_draw_safe_polygon(pts, rig.paint_color)
-			var head := xf * Vector2(float(geo.get("head_offset", [16, -24])[0]), float(geo.get("head_offset", [16, -24])[1]))
-			draw_circle(head, float(geo.get("head_radius", 9.0)), Color(0.92, 0.95, 1.0, 1.0))
-			draw_circle(head + Vector2(2, -1).rotated(rot), 2.2, Color(0.1, 0.12, 0.18, 1.0))
-		else:
-			var pts := PackedVector2Array([
-				xf * Vector2(-w * 0.5, h * 0.35),
-				xf * Vector2(-w * 0.42, -h * 0.15),
-				xf * Vector2(-w * 0.18, -h * 0.85),
-				xf * Vector2(w * 0.22, -h * 0.9),
-				xf * Vector2(w * 0.48, -h * 0.2),
-				xf * Vector2(w * 0.5, h * 0.4),
-			])
-			_draw_safe_polygon(pts, rig.paint_color)
-			var cage_a := xf * Vector2(-w * 0.16, -h * 0.85)
-			var cage_b := xf * Vector2(w * 0.2, -h * 0.9)
-			draw_line(cage_a, cage_b, rig.glow_color, 3.0)
-			draw_circle(xf * Vector2(0, -h * 0.35), 6.0, Color(0.9, 0.95, 1.0, 0.9))
-
-	func _draw_safe_polygon(pts: PackedVector2Array, color: Color) -> void:
-		if pts.size() < 3:
-			return
-		for p in pts:
-			if not is_finite(p.x) or not is_finite(p.y):
-				return
-		draw_colored_polygon(pts, color)

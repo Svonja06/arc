@@ -20,7 +20,7 @@ func _ready() -> void:
 	var start_x := vehicle.get_follow_position().x
 	var start_y := vehicle.get_follow_position().y
 	var max_speed := 0.0
-	print("START pos=(%.1f, %.1f) fuel=%.1f" % [start_x, start_y, vehicle.fuel])
+	print("START pos=(%.1f, %.1f)" % [start_x, start_y])
 	print("CHASSIS %s WHEELS rear=%s front=%s" % [
 		str(vehicle.chassis.global_position),
 		str(vehicle.rear_wheel.global_position),
@@ -28,8 +28,8 @@ func _ready() -> void:
 	])
 
 	Input.action_press("accelerate")
-	for i in 180:
-		if i in [1, 10, 30, 60, 120]:
+	for i in 90:
+		if i in [1, 10, 30, 60]:
 			print("t=%d chassis=%s vel=%s hits=%d rear=%s front=%s alive=%s head=%d grounded=%s" % [
 				i,
 				str(vehicle.chassis.global_position),
@@ -47,31 +47,44 @@ func _ready() -> void:
 
 	var pos := vehicle.get_follow_position()
 	var speed := vehicle.get_follow_velocity().length()
-	print("AFTER 3s pos=(%.1f, %.1f) speed=%.1f alive=%s grounded=%s fuel=%.1f dist=%.1f" % [
-		pos.x, pos.y, speed, str(vehicle.alive), str(vehicle.grounded), vehicle.fuel, vehicle.distance_m()
+	print("AFTER 1.5s pos=(%.1f, %.1f) speed=%.1f alive=%s grounded=%s dist=%.1f" % [
+		pos.x, pos.y, speed, str(vehicle.alive), str(vehicle.grounded), vehicle.distance_m()
 	])
 
 	var ok := true
+	if ride.hud != null and ride.hud.get("fuel_bar") != null:
+		print("FAIL  fuel gauge still present")
+		ok = false
+	if ride.get("touch") != null:
+		print("FAIL  pedal touch controls still present")
+		ok = false
+	if ride.ride_input == null:
+		print("FAIL  RideInput missing")
+		ok = false
 	if not vehicle.alive:
 		print("FAIL  vehicle crashed during smoke throttle")
 		ok = false
-	if pos.x < start_x + 120.0:
+	if pos.x < start_x + 140.0:
 		print("FAIL  vehicle did not travel forward")
 		ok = false
-	if max_speed < 80.0:
+	if max_speed < 140.0:
 		print("FAIL  vehicle never reached ride speed (max=%.1f end=%.1f)" % [max_speed, speed])
 		ok = false
 	var ground := 470.0
 	if ride.terrain:
-		ground = ride.terrain.height_at(pos.x)
+		if ride.terrain.is_gap(pos.x):
+			print("FAIL  smoke ride left the spawn stretch into a gap")
+			ok = false
+		else:
+			ground = ride.terrain.height_at(pos.x)
 	if pos.y > ground - 8.0:
 		print("FAIL  chassis sank into terrain (ground=%.1f)" % ground)
 		ok = false
-	if pos.y < ground - 220.0:
+	if pos.y < ground - 260.0:
 		print("FAIL  vehicle launched off the world")
 		ok = false
-	if vehicle.fuel >= vehicle.fuel_capacity:
-		print("FAIL  fuel did not drain")
+	if vehicle.get("fuel") != null:
+		print("FAIL  vehicle still tracks fuel")
 		ok = false
 
 	print("=== Ride smoke %s ===" % ("OK" if ok else "FAILED"))

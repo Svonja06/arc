@@ -3,10 +3,14 @@ extends RefCounted
 
 ## Deterministic upgrade application. Levels are 1-5.
 
+const CATEGORIES := ["engine", "suspension", "grip", "air_spin", "landing_boost"]
+
 
 static func apply_upgrades(base_physics: Dictionary, vehicle_id: String, upgrade_levels: Dictionary) -> Dictionary:
 	var result := base_physics.duplicate(true)
-	for category_id in ["engine", "suspension", "tires", "fuel", "air_control"]:
+	if not result.has("landing_boost"):
+		result["landing_boost"] = 1.0
+	for category_id in CATEGORIES:
 		var level := int(upgrade_levels.get(category_id, 1))
 		level = clampi(level, 1, 5)
 		var level_data := ContentRegistry.get_upgrade_level_data(category_id, level)
@@ -22,9 +26,9 @@ static func upgrade_levels_for(vehicle_id: String) -> Dictionary:
 	return {
 		"engine": SaveManager.get_upgrade_level(vehicle_id, "engine"),
 		"suspension": SaveManager.get_upgrade_level(vehicle_id, "suspension"),
-		"tires": SaveManager.get_upgrade_level(vehicle_id, "tires"),
-		"fuel": SaveManager.get_upgrade_level(vehicle_id, "fuel"),
-		"air_control": SaveManager.get_upgrade_level(vehicle_id, "air_control"),
+		"grip": SaveManager.get_upgrade_level(vehicle_id, "grip"),
+		"air_spin": SaveManager.get_upgrade_level(vehicle_id, "air_spin"),
+		"landing_boost": SaveManager.get_upgrade_level(vehicle_id, "landing_boost"),
 	}
 
 

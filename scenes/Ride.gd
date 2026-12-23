@@ -7,20 +7,20 @@ var vehicle: VehicleRig
 var camera: FollowCamera
 var backdrop: ParallaxBackdrop
 var hud: RideHud
-var touch: TouchControls
+var ride_input: RideInput
 var finish_line: Node2D
+var shatter: Node2D
 
 var mode: String = "infinite"
 var level: Dictionary = {}
 var elapsed: float = 0.0
 var run_arc: int = 0
 var crystal_count: int = 0
-var distance_arc_awarded: int = 0
 var crashed: bool = false
 var finished: bool = false
 var paused_run: bool = false
-var out_of_fuel_timer: float = 0.0
 var collected: Dictionary = {}
+var best_before: float = 0.0
 
 
 func _ready() -> void:
@@ -30,6 +30,7 @@ func _ready() -> void:
 		if level.is_empty():
 			GameState.go_to_menu()
 			return
+	best_before = float(SaveManager.data.get("best_distance", 0.0))
 	_build_world()
 	_spawn_vehicle()
 	hud.hide_overlays()
@@ -42,12 +43,14 @@ func _physics_process(delta: float) -> void:
 		return
 	elapsed += delta
 	var pos := vehicle.get_follow_position()
-	terrain.difficulty_scale = 1.0 + clampf(pos.x / 8000.0, 0.0, 1.4) if mode == "infinite" else 1.0
-	terrain.ensure_range(pos.x - 400.0, pos.x + 1400.0)
+	terrain.difficulty_scale = 1.0 + clampf(pos.x / 7000.0, 0.0, 1.5) if mode == "infinite" else 1.0
+	terrain.ensure_range(pos.x - 400.0, pos.x + 1600.0)
 	_read_controls()
 	_check_pickups()
 	_update_hud()
-	_check_end_conditions(delta)
+	_check_end_conditions()
+	if hud:
+		ride_input.ignore_rect = hud.pause_rect()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -69,12 +72,12 @@ func _build_world() -> void:
 	else:
 		terrain.configure({
 			"seed": int(Time.get_unix_time_from_system()) % 100000,
-			"profile": "rolling",
-			"amplitude": 54.0,
+			"profile": "parkour",
+			"amplitude": 86.0,
 			"base_y": 470.0,
 			"length": -1.0,
 		})
-	terrain.ensure_range(0.0, 1800.0)
+	terrain.ensure_range(0.0, 2200.0)
 
 	camera = FollowCamera.new()
 	add_child(camera)
@@ -88,11 +91,12 @@ func _build_world() -> void:
 	hud.menu_pressed.connect(GameState.go_to_menu)
 	hud.resume_pressed.connect(_resume)
 
-	touch = TouchControls.new()
-	add_child(touch)
+	ride_input = RideInput.new()
+	add_child(ride_input)
+	ride_input.retry_tapped.connect(_on_retry_tapped)
 
 	if mode == "challenge":
-		_add_finish_marker(float(level.get("terrain", {}).get("length", 2800.0)) - 80.0)
+		_add_finish_marker(float(level.get("terrain", {}).get("length", 7600.0)) - 80.0)
 
 
 func _spawn_vehicle() -> void:
@@ -122,7 +126,7 @@ func _cosmetics_for(def: Dictionary) -> Dictionary:
 	var rim_id := str(custom.get("rim", "spoke"))
 	var paint_color := str(def.get("visual", {}).get("body_color", "#3cf0ff"))
 	var glow_color := "#3cf0ff"
-	var rim := {"spoke_count": 6, "rim_width": 3.0}
+	var rim := {"spoke_count": 6, "rim_width": 3.0, "style": "spoke"}
 	for item in ContentRegistry.customization.get("paint", []):
 		if str(item.get("id", "")) == paint_id:
 			paint_color = str(item.get("color", paint_color))
@@ -138,14 +142,10 @@ func _cosmetics_for(def: Dictionary) -> Dictionary:
 
 
 func _read_controls() -> void:
-	var gas := 1.0 if Input.is_action_pressed("accelerate") else 0.0
-	var brake := 1.0 if Input.is_action_pressed("brake") else 0.0
-	gas = maxf(gas, touch.gas)
-	brake = maxf(brake, touch.brake)
-	if not vehicle.alive:
+	var gas := 1.0 if ride_input.held else 0.0
+	if not vehicle.alive or paused_run:
 		gas = 0.0
-		brake = 0.0
-	vehicle.set_controls(gas, brake)
+	vehicle.set_throttle(gas)
 
 
 func _check_pickups() -> void:
@@ -159,30 +159,24 @@ func _check_pickups() -> void:
 				var id := area.get_instance_id()
 				if collected.has(id):
 					continue
-				if area.global_position.distance_to(pos) < 42.0:
+				if area.global_position.distance_to(pos) < 46.0:
 					collected[id] = true
 					var kind := str(area.get_meta("kind"))
 					vehicle.collect_pickup(kind)
-					if kind != "fuel":
+					if kind != "boost":
 						var value := Scoring.crystal_value(kind)
 						crystal_count += value
 						run_arc += value
+					else:
+						camera.add_shake(0.18)
 					area.queue_free()
 
 
 func _update_hud() -> void:
-	hud.update_stats(
-		vehicle.distance_m(),
-		vehicle.speed_kph(),
-		run_arc,
-		vehicle.fuel,
-		vehicle.fuel_capacity,
-		vehicle.combo,
-		vehicle.flips
-	)
+	hud.update_stats(vehicle.distance_m(), run_arc)
 	if mode == "challenge":
 		var progress := ChallengeLoader.goal_progress(level, _stats())
-		hud.set_goal("%s  %d / %d" % [progress["label"], int(progress["current"]), int(progress["target"])], float(progress["ratio"]))
+		hud.set_goal("%s   %d / %d" % [progress["label"], int(progress["current"]), int(progress["target"])], float(progress["ratio"]))
 	else:
 		hud.set_goal("", 0.0)
 
@@ -197,56 +191,56 @@ func _stats() -> Dictionary:
 	}
 
 
-func _check_end_conditions(delta: float) -> void:
-	if vehicle.fuel <= 0.0 and vehicle.get_follow_velocity().length() < 18.0:
-		out_of_fuel_timer += delta
-		if out_of_fuel_timer > 1.1:
-			_end_run("Out of fuel", false)
-			return
-	else:
-		out_of_fuel_timer = 0.0
-
-	if vehicle.get_follow_position().y > terrain.base_y + 520.0:
-		_on_crash("Fell off the ridge")
+func _check_end_conditions() -> void:
+	if vehicle.get_follow_position().y > terrain.kill_y():
+		_on_crash("Fell into the void")
 		return
 
 	if mode == "challenge":
 		var progress := ChallengeLoader.goal_progress(level, _stats())
 		if bool(progress["complete"]):
-			_end_run("Challenge Complete", true)
+			_end_run("CLEARED", true)
 		elif bool(progress["failed"]):
-			_end_run("Challenge Failed", false)
+			_end_run("FAILED", false)
 
 
 func _on_crash(reason: String) -> void:
 	if finished:
 		return
 	crashed = true
-	if mode == "challenge" and str(level.get("goal", {}).get("type", "")) == "no_crash":
-		_end_run(reason, false)
-	else:
-		_end_run(reason, false)
+	_spawn_shatter()
+	camera.add_shake(0.42)
+	_end_run(reason.to_upper(), false)
 
 
-func _on_flip(total: int, combo: int) -> void:
+func _on_flip(_total: int, combo: int) -> void:
 	var reward := Scoring.flip_reward(1, combo)
 	run_arc += reward
-	hud.combo_label.text = "FLIP! +%d Arc   combo x%d   total %d" % [reward, combo, total]
+	hud.flash_combo("BACKFLIP  +%d!" % reward)
 
 
-func _on_smooth_land(_boost: float) -> void:
-	pass
+func _on_smooth_land(_boost: float, combo: int) -> void:
+	var bonus := Scoring.landing_arc_bonus(combo)
+	run_arc += bonus
+	camera.add_shake(0.22)
+	_spawn_burst(vehicle.get_follow_position(), vehicle.glow_color)
+	if combo >= 2:
+		hud.flash_combo("PERFECT LANDING  x%d!" % combo)
+	else:
+		hud.flash_combo("LANDING BOOST  +%d!" % bonus)
 
 
 func _end_run(title: String, victory: bool) -> void:
 	if finished:
 		return
 	finished = true
-	vehicle.set_controls(0.0, 0.0)
+	vehicle.set_throttle(0.0)
 	AudioSynth.set_engine_intensity(0.0)
 	var dist := vehicle.distance_m()
 	var payout := run_arc + Scoring.distance_arc(dist)
+	var new_best := false
 	if mode == "infinite":
+		new_best = dist > best_before + 0.5
 		SaveManager.add_arc(payout)
 		SaveManager.record_highscore(dist, SaveManager.selected_vehicle_id(), vehicle.flips, payout)
 	elif victory:
@@ -257,10 +251,16 @@ func _end_run(title: String, victory: bool) -> void:
 	else:
 		SaveManager.add_arc(run_arc)
 	GameState.last_run = {"distance": dist, "arc": payout, "flips": vehicle.flips, "victory": victory}
-	var body := "Distance %d m\nFlips %d\nArc earned %d" % [int(dist), vehicle.flips, payout]
-	if mode == "challenge":
-		body += "\n%s" % str(level.get("goal", {}).get("label", ""))
-	hud.show_summary(title if not victory else "Victory", body)
+	hud.show_summary(title if not victory else "VICTORY", {
+		"distance": dist,
+		"flips": vehicle.flips,
+		"arc": payout,
+		"new_best": new_best,
+	})
+	ride_input.enabled = false
+	ride_input.retry_mode = true
+	ride_input.pointer_held = false
+	ride_input.held = false
 
 
 func _toggle_pause() -> void:
@@ -272,9 +272,9 @@ func _toggle_pause() -> void:
 		paused_run = true
 		get_tree().paused = true
 		hud.show_pause(true)
-		# HUD must keep processing while the tree is paused.
 		hud.process_mode = Node.PROCESS_MODE_ALWAYS
-		touch.process_mode = Node.PROCESS_MODE_ALWAYS
+		ride_input.process_mode = Node.PROCESS_MODE_ALWAYS
+		ride_input.enabled = false
 		process_mode = Node.PROCESS_MODE_ALWAYS
 
 
@@ -282,6 +282,7 @@ func _resume() -> void:
 	paused_run = false
 	get_tree().paused = false
 	hud.show_pause(false)
+	ride_input.enabled = true
 
 
 func _retry() -> void:
@@ -292,12 +293,73 @@ func _retry() -> void:
 		GameState.start_infinite_ride()
 
 
+func _on_retry_tapped() -> void:
+	if finished:
+		_retry()
+
+
 func _add_finish_marker(x: float) -> void:
 	finish_line = Node2D.new()
-	finish_line.position = Vector2(x, terrain.height_at(x) - 70.0)
+	var y := terrain.base_y
+	if not terrain.is_gap(x):
+		y = terrain.height_at(x)
+	finish_line.position = Vector2(x, y - 70.0)
 	add_child(finish_line)
 	var pole := Line2D.new()
 	pole.width = 4.0
-	pole.default_color = Color(1.0, 0.82, 0.35, 0.95)
+	pole.default_color = Color(1.0, 0.42, 0.92, 0.95)
 	pole.points = PackedVector2Array([Vector2(0, 70), Vector2(0, -20)])
 	finish_line.add_child(pole)
+
+
+func _spawn_shatter() -> void:
+	if vehicle == null:
+		return
+	shatter = NeonShatter.new()
+	shatter.position = vehicle.get_follow_position()
+	shatter.color = vehicle.glow_color
+	add_child(shatter)
+
+
+func _spawn_burst(pos: Vector2, color: Color) -> void:
+	var burst := NeonShatter.new()
+	burst.position = pos
+	burst.color = color
+	burst.burst_only = true
+	add_child(burst)
+
+
+class NeonShatter:
+	extends Node2D
+	var color: Color = Color(0.24, 0.94, 1.0)
+	var burst_only: bool = false
+	var _t: float = 0.0
+	var _bits: Array = []
+
+	func _ready() -> void:
+		var rng := RandomNumberGenerator.new()
+		rng.randomize()
+		var count := 14 if burst_only else 28
+		for i in count:
+			_bits.append({
+				"p": Vector2.ZERO,
+				"v": Vector2(rng.randf_range(-220, 220), rng.randf_range(-260, 40)),
+				"s": rng.randf_range(3.0, 9.0),
+			})
+
+	func _process(delta: float) -> void:
+		_t += delta
+		for bit in _bits:
+			bit["p"] += bit["v"] * delta
+			bit["v"].y += 520.0 * delta
+		queue_redraw()
+		if _t > (0.45 if burst_only else 0.85):
+			queue_free()
+
+	func _draw() -> void:
+		var fade := 1.0 - clampf(_t / (0.45 if burst_only else 0.85), 0.0, 1.0)
+		for bit in _bits:
+			var p: Vector2 = bit["p"]
+			var s: float = bit["s"]
+			draw_rect(Rect2(p, Vector2(s, s * 0.45)), Color(color.r, color.g, color.b, fade), true)
+			draw_circle(p, s * 0.35, Color(1, 1, 1, fade * 0.6))

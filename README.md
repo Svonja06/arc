@@ -11,21 +11,22 @@ A 2D physics-based motorcycle and car riding game built with **Godot 4** for off
 godot --path .
 ```
 
-- **Infinite Ride**: endless seeded hills, Arc crystals, fuel cells, flips, and landing boosts.
-- **Challenge Levels**: fixed tracks with distance, flip, collection, time-trial, and no-crash goals.
+- **Infinite Ride**: escalating neon parkour — launch ramps, lethal gaps, platforms, boost pads, flips, and landing surges.
+- **Challenge Levels**: fixed stunt tracks with distance, flip, collection, time-trial, and no-crash goals.
 - **Garage**: unlock vehicles, buy per-vehicle upgrades, and customize paint, Arc glow, and rims.
-- **Currency**: Arc crystals earned from pickups, stunts, distance, and first-time challenge clears.
+- **Currency**: Arc crystals earned from pickups, stunts, landing chains, distance, and first-time challenge clears.
 
 ### Controls
 
-- Keyboard: Right / D / Up = accelerate and pitch back; Left / A / Down = brake and pitch forward; R = restart; Esc = pause.
-- Touch: on-screen Gas (right) and Brake/Tilt (left) pedals.
+- Hold anywhere on the screen (or hold `Space`, `Up`, `W`, `Right`, or `D`): full throttle on the track, backflip spin in the air. Release in the air to ease the rotation and line up the landing.
+- `R` = instant restart. `Esc` or the top-right pause icon = pause.
+- After a crash, tap or press Space to retry.
 
 ## Architecture (Early Access)
 
 - **Data-driven content** in `content/` (`vehicles.json`, `upgrades.json`, `levels.json`, `customization.json`, `feature_flags.json`).
-- **Core autoloads** in `core/`: content registry, versioned saves with v1→v2 migrations, feature flags, offline service seams, procedural audio.
-- **Gameplay systems** in `systems/`: vehicle physics rig, terrain generator, challenge loader, follow camera, upgrade and scoring math.
+- **Core autoloads** in `core/`: content registry, versioned saves with v1→v2→v3 migrations, feature flags, offline service seams, procedural audio.
+- **Gameplay systems** in `systems/`: vehicle physics rig, parkour terrain generator, challenge loader, follow camera, upgrade and scoring math.
 - **Scenes** in `scenes/`: menu flow, ride HUD, garage, highscores, settings.
 - **Saves**: `user://arc_save.json` with `schema_version`, forward-only migrations, and `user://arc_save.bak.json` backups.
 
@@ -56,7 +57,7 @@ See [docs/EXPORT_GUIDE.md](docs/EXPORT_GUIDE.md).
 
 ## Status
 
-**Early Access playable** — Infinite Ride, Challenge Levels, Garage, local highscores, and versioned saves.
+**Early Access playable** — Rider-style single-touch parkour, Challenge Levels, Garage, local highscores, and versioned saves.
 
 ## License
 

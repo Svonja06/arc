@@ -18,7 +18,20 @@ func _ready() -> void:
 	_engine_player = _make_player("engine", 0.18)
 	_engine_player.play()
 	_engine_playback = _engine_player.get_stream_playback()
+	_prime_engine()
 	set_process(true)
+
+
+func _prime_engine() -> void:
+	_prime_playback(_engine_playback)
+
+
+func _prime_playback(playback: AudioStreamGeneratorPlayback) -> void:
+	if playback == null:
+		return
+	var frames := playback.get_frames_available()
+	for _i in frames:
+		playback.push_frame(Vector2.ZERO)
 
 
 func _exit_tree() -> void:
@@ -46,10 +59,6 @@ func play_flip() -> void:
 	_play_chime([523.25, 659.25, 783.99, 1046.5], 0.28, 0.24)
 
 
-func play_fuel() -> void:
-	_play_chime([392.0, 523.25], 0.16, 0.2)
-
-
 func play_upgrade() -> void:
 	_play_chime([440.0, 554.37, 659.25], 0.22, 0.22)
 
@@ -69,7 +78,10 @@ func _process(_delta: float) -> void:
 
 func _fill_engine() -> void:
 	if _engine_playback == null:
-		return
+		if _engine_player:
+			_engine_playback = _engine_player.get_stream_playback()
+		if _engine_playback == null:
+			return
 	_engine_level = lerpf(_engine_level, _engine_target, 0.08)
 	var frames := _engine_playback.get_frames_available()
 	var freq := 70.0 + _engine_level * 140.0
@@ -90,7 +102,9 @@ func _play_chime(freqs: Array, duration: float, volume: float) -> void:
 	player.play()
 	var playback: AudioStreamGeneratorPlayback = player.get_stream_playback()
 	if playback == null:
+		player.queue_free()
 		return
+	_prime_playback(playback)
 	var total := int(MIX_RATE * duration)
 	var frames := mini(playback.get_frames_available(), total)
 	for i in frames:
@@ -112,7 +126,9 @@ func _play_noise_burst(duration: float, volume: float) -> void:
 	player.play()
 	var playback: AudioStreamGeneratorPlayback = player.get_stream_playback()
 	if playback == null:
+		player.queue_free()
 		return
+	_prime_playback(playback)
 	var total := int(MIX_RATE * duration)
 	var frames := mini(playback.get_frames_available(), total)
 	var rng := RandomNumberGenerator.new()

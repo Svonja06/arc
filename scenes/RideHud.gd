@@ -8,16 +8,17 @@ signal menu_pressed
 signal resume_pressed
 
 var distance_label: Label
-var speed_label: Label
 var arc_label: Label
-var fuel_bar: ProgressBar
 var combo_label: Label
 var goal_label: Label
-var goal_bar: ProgressBar
 var overlay: Control
 var overlay_title: Label
-var overlay_body: Label
+var overlay_stats: Label
+var overlay_best: Label
 var pause_panel: Control
+var pause_btn: Button
+var _combo_timer: float = 0.0
+var _root: Control
 
 
 func _ready() -> void:
@@ -25,88 +26,96 @@ func _ready() -> void:
 	_build()
 
 
-func _build() -> void:
-	var root := Control.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(root)
+func _process(delta: float) -> void:
+	if _combo_timer > 0.0:
+		_combo_timer -= delta
+		if _combo_timer <= 0.0 and combo_label:
+			combo_label.text = ""
 
-	var top := HBoxContainer.new()
-	top.position = Vector2(18, 14)
-	top.add_theme_constant_override("separation", 18)
-	root.add_child(top)
+
+func pause_rect() -> Rect2:
+	if pause_btn == null:
+		return Rect2()
+	return pause_btn.get_global_rect().grow(8.0)
+
+
+func _build() -> void:
+	_root = Control.new()
+	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_root)
 
 	distance_label = _hud_label("0 m")
-	speed_label = _hud_label("0 km/h")
-	arc_label = _hud_label("Arc 0")
-	top.add_child(distance_label)
-	top.add_child(speed_label)
-	top.add_child(arc_label)
+	distance_label.position = Vector2(22, 16)
+	distance_label.add_theme_font_size_override("font_size", 26)
+	_root.add_child(distance_label)
 
-	var fuel_box := VBoxContainer.new()
-	fuel_box.position = Vector2(18, 52)
-	root.add_child(fuel_box)
-	var fuel_caption := _hud_label("FUEL")
-	fuel_caption.add_theme_font_size_override("font_size", 12)
-	fuel_box.add_child(fuel_caption)
-	fuel_bar = UiKit.bar(100, 100, Color(1.0, 0.72, 0.22))
-	fuel_box.add_child(fuel_bar)
+	arc_label = _hud_label("ARC  0")
+	arc_label.position = Vector2(22, 48)
+	arc_label.add_theme_color_override("font_color", UiKit.CYAN)
+	_root.add_child(arc_label)
 
 	combo_label = _hud_label("")
-	combo_label.position = Vector2(18, 108)
-	combo_label.add_theme_color_override("font_color", UiKit.GOLD)
-	root.add_child(combo_label)
+	combo_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	combo_label.anchor_left = 0.5
+	combo_label.anchor_right = 0.5
+	combo_label.offset_left = -220
+	combo_label.offset_right = 220
+	combo_label.offset_top = 18
+	combo_label.offset_bottom = 56
+	combo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	combo_label.add_theme_font_size_override("font_size", 24)
+	combo_label.add_theme_color_override("font_color", UiKit.MAGENTA)
+	_root.add_child(combo_label)
 
 	goal_label = _hud_label("")
-	goal_label.position = Vector2(18, 136)
-	root.add_child(goal_label)
-	goal_bar = UiKit.bar(0, 1)
-	goal_bar.position = Vector2(18, 164)
-	goal_bar.visible = false
-	root.add_child(goal_bar)
+	goal_label.position = Vector2(22, 76)
+	goal_label.add_theme_font_size_override("font_size", 15)
+	goal_label.add_theme_color_override("font_color", UiKit.MUTED)
+	_root.add_child(goal_label)
 
-	var pause_btn := UiKit.button("Pause", Vector2(110, 40))
+	pause_btn = UiKit.icon_button("II", Vector2(48, 48))
 	pause_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	pause_btn.anchor_left = 1.0
 	pause_btn.anchor_right = 1.0
-	pause_btn.offset_left = -128
+	pause_btn.offset_left = -66
 	pause_btn.offset_right = -18
 	pause_btn.offset_top = 14
-	pause_btn.offset_bottom = 54
+	pause_btn.offset_bottom = 62
 	pause_btn.pressed.connect(func(): pause_pressed.emit())
-	root.add_child(pause_btn)
+	_root.add_child(pause_btn)
 
 	overlay = _make_overlay()
-	root.add_child(overlay)
+	_root.add_child(overlay)
 	pause_panel = _make_pause()
-	root.add_child(pause_panel)
+	_root.add_child(pause_panel)
 
 
-func update_stats(distance: float, speed: float, arc: int, fuel: float, capacity: float, combo: int, flips: int) -> void:
+func update_stats(distance: float, arc: int) -> void:
 	distance_label.text = "%d m" % int(distance)
-	speed_label.text = "%d km/h" % int(speed)
-	arc_label.text = "Arc %d" % arc
-	fuel_bar.max_value = capacity
-	fuel_bar.value = fuel
-	if combo > 0:
-		combo_label.text = "FLIP COMBO x%d   total %d" % [combo, flips]
-	elif flips > 0:
-		combo_label.text = "Flips %d" % flips
-	else:
-		combo_label.text = ""
+	arc_label.text = "ARC  %d" % arc
 
 
-func set_goal(label: String, ratio: float) -> void:
+func flash_combo(text: String) -> void:
+	combo_label.text = text
+	_combo_timer = 1.35
+
+
+func set_goal(label: String, _ratio: float) -> void:
 	goal_label.text = label
-	goal_bar.visible = not label.is_empty()
-	goal_bar.value = ratio
 
 
-func show_summary(title: String, body: String) -> void:
+func show_summary(title: String, stats: Dictionary) -> void:
 	overlay_title.text = title
-	overlay_body.text = body
+	overlay_stats.text = "%d m     %d flips     %d Arc" % [
+		int(stats.get("distance", 0.0)),
+		int(stats.get("flips", 0)),
+		int(stats.get("arc", 0)),
+	]
+	overlay_best.visible = bool(stats.get("new_best", false))
 	overlay.visible = true
 	pause_panel.visible = false
+	pause_btn.visible = false
 
 
 func show_pause(show: bool) -> void:
@@ -116,12 +125,13 @@ func show_pause(show: bool) -> void:
 func hide_overlays() -> void:
 	overlay.visible = false
 	pause_panel.visible = false
+	pause_btn.visible = true
 
 
 func _hud_label(text: String) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.add_theme_font_size_override("font_size", 20)
+	label.add_theme_font_size_override("font_size", 18)
 	label.add_theme_color_override("font_color", UiKit.TEXT)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return label
@@ -132,29 +142,34 @@ func _make_overlay() -> Control:
 	wrap.set_anchors_preset(Control.PRESET_FULL_RECT)
 	wrap.visible = false
 	var dim := ColorRect.new()
-	dim.color = Color(0.02, 0.03, 0.06, 0.72)
+	dim.color = Color(0.01, 0.015, 0.03, 0.72)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	wrap.add_child(dim)
 	var panel := UiKit.panel()
 	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.offset_left = -220
-	panel.offset_right = 220
-	panel.offset_top = -150
-	panel.offset_bottom = 160
+	panel.offset_left = -240
+	panel.offset_right = 240
+	panel.offset_top = -168
+	panel.offset_bottom = 176
 	wrap.add_child(panel)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 12)
 	panel.add_child(v)
-	overlay_title = UiKit.title("Run Over", 32)
-	overlay_body = UiKit.body("", 18)
-	overlay_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	overlay_title = UiKit.title("Wrecked", 34)
+	overlay_best = UiKit.body("NEW BEST", 16)
+	overlay_best.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	overlay_best.add_theme_color_override("font_color", UiKit.GOLD)
+	overlay_best.visible = false
+	overlay_stats = UiKit.body("", 20)
+	overlay_stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(overlay_title)
-	v.add_child(overlay_body)
-	var retry := UiKit.button("Retry")
+	v.add_child(overlay_best)
+	v.add_child(overlay_stats)
+	var retry := UiKit.primary_button("TAP / SPACE TO RETRY", Vector2(320, 56))
 	retry.pressed.connect(func(): retry_pressed.emit())
-	var garage := UiKit.button("Garage")
+	var garage := UiKit.pill_button("GARAGE", Vector2(200, 44))
 	garage.pressed.connect(func(): garage_pressed.emit())
-	var menu := UiKit.button("Main Menu")
+	var menu := UiKit.pill_button("MENU", Vector2(200, 44))
 	menu.pressed.connect(func(): menu_pressed.emit())
 	v.add_child(retry)
 	v.add_child(garage)
@@ -167,25 +182,25 @@ func _make_pause() -> Control:
 	wrap.set_anchors_preset(Control.PRESET_FULL_RECT)
 	wrap.visible = false
 	var dim := ColorRect.new()
-	dim.color = Color(0.02, 0.03, 0.06, 0.65)
+	dim.color = Color(0.01, 0.015, 0.03, 0.62)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	wrap.add_child(dim)
 	var panel := UiKit.panel()
 	panel.set_anchors_preset(Control.PRESET_CENTER)
 	panel.offset_left = -180
 	panel.offset_right = 180
-	panel.offset_top = -120
-	panel.offset_bottom = 130
+	panel.offset_top = -130
+	panel.offset_bottom = 140
 	wrap.add_child(panel)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 12)
 	panel.add_child(v)
 	v.add_child(UiKit.title("Paused", 30))
-	var resume := UiKit.button("Resume")
+	var resume := UiKit.primary_button("Resume", Vector2(240, 50))
 	resume.pressed.connect(func(): resume_pressed.emit())
-	var retry := UiKit.button("Restart")
+	var retry := UiKit.pill_button("Restart", Vector2(200, 42))
 	retry.pressed.connect(func(): retry_pressed.emit())
-	var menu := UiKit.button("Main Menu")
+	var menu := UiKit.pill_button("Main Menu", Vector2(200, 42))
 	menu.pressed.connect(func(): menu_pressed.emit())
 	v.add_child(resume)
 	v.add_child(retry)

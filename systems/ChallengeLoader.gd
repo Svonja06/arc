@@ -19,8 +19,8 @@ static func terrain_config(level: Dictionary) -> Dictionary:
 		"seed": int(terrain.get("seed", 1)),
 		"length": float(terrain.get("length", 2800.0)),
 		"base_y": float(terrain.get("base_y", 460.0)),
-		"profile": str(terrain.get("profile", "rolling")),
-		"amplitude": float(terrain.get("amplitude", 50.0)),
+		"profile": str(terrain.get("profile", "gap_run")),
+		"amplitude": float(terrain.get("amplitude", 80.0)),
 	}
 
 

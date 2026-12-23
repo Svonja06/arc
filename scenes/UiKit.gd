@@ -1,13 +1,15 @@
 class_name UiKit
 extends RefCounted
 
-const BG := Color(0.027, 0.043, 0.078, 1.0)
-const PANEL := Color(0.06, 0.09, 0.15, 0.92)
+const BG := Color(0.018, 0.024, 0.045, 1.0)
+const PANEL := Color(0.045, 0.055, 0.10, 0.88)
 const CYAN := Color(0.24, 0.94, 1.0, 1.0)
-const TEXT := Color(0.90, 0.95, 1.0, 1.0)
-const MUTED := Color(0.62, 0.72, 0.82, 1.0)
-const DANGER := Color(1.0, 0.42, 0.42, 1.0)
-const GOLD := Color(1.0, 0.82, 0.35, 1.0)
+const MAGENTA := Color(1.0, 0.32, 0.86, 1.0)
+const VIOLET := Color(0.62, 0.42, 1.0, 1.0)
+const TEXT := Color(0.93, 0.97, 1.0, 1.0)
+const MUTED := Color(0.58, 0.70, 0.82, 1.0)
+const DANGER := Color(1.0, 0.38, 0.48, 1.0)
+const GOLD := Color(1.0, 0.84, 0.38, 1.0)
 
 
 static func fill_bg(root: Control) -> ColorRect:
@@ -25,6 +27,8 @@ static func title(text: String, size: int = 48) -> Label:
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.add_theme_font_size_override("font_size", size)
 	label.add_theme_color_override("font_color", CYAN)
+	label.add_theme_color_override("font_outline_color", Color(CYAN.r, CYAN.g, CYAN.b, 0.35))
+	label.add_theme_constant_override("outline_size", 10)
 	return label
 
 
@@ -38,27 +42,53 @@ static func body(text: String, size: int = 18) -> Label:
 
 
 static func button(text: String, min_size: Vector2 = Vector2(280, 52)) -> Button:
+	return _styled_button(text, min_size, false, false)
+
+
+static func primary_button(text: String, min_size: Vector2 = Vector2(320, 64)) -> Button:
+	return _styled_button(text, min_size, true, false)
+
+
+static func pill_button(text: String, min_size: Vector2 = Vector2(148, 42)) -> Button:
+	return _styled_button(text, min_size, false, true)
+
+
+static func icon_button(text: String, min_size: Vector2 = Vector2(52, 52)) -> Button:
+	var btn := _styled_button(text, min_size, false, true)
+	btn.add_theme_font_size_override("font_size", 22)
+	return btn
+
+
+static func _styled_button(text: String, min_size: Vector2, primary: bool, pill: bool) -> Button:
 	var btn := Button.new()
 	btn.text = text
 	btn.custom_minimum_size = min_size
-	btn.add_theme_font_size_override("font_size", 20)
-	btn.add_theme_color_override("font_color", TEXT)
-	btn.add_theme_color_override("font_hover_color", CYAN)
+	btn.add_theme_font_size_override("font_size", 22 if primary else 18)
+	btn.add_theme_color_override("font_color", Color(0.04, 0.07, 0.1, 1) if primary else TEXT)
+	btn.add_theme_color_override("font_hover_color", Color(0.02, 0.05, 0.08, 1) if primary else CYAN)
+	btn.add_theme_color_override("font_pressed_color", Color(0.02, 0.04, 0.07, 1) if primary else MAGENTA)
+	var radius := 22 if pill or primary else 14
 	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(0.08, 0.14, 0.22, 0.95)
-	normal.border_color = CYAN
+	normal.bg_color = CYAN if primary else Color(0.06, 0.09, 0.16, 0.92)
+	normal.border_color = Color(1, 1, 1, 0.18) if primary else Color(CYAN.r, CYAN.g, CYAN.b, 0.7)
 	normal.set_border_width_all(2)
-	normal.set_corner_radius_all(10)
-	normal.content_margin_left = 16
-	normal.content_margin_right = 16
+	normal.set_corner_radius_all(radius)
+	normal.content_margin_left = 18
+	normal.content_margin_right = 18
+	normal.shadow_color = Color(CYAN.r, CYAN.g, CYAN.b, 0.28 if primary else 0.12)
+	normal.shadow_size = 10 if primary else 4
 	var hover := normal.duplicate()
-	hover.bg_color = Color(0.10, 0.22, 0.32, 0.98)
+	hover.bg_color = Color(0.55, 0.98, 1.0, 1) if primary else Color(0.10, 0.16, 0.26, 0.96)
+	hover.border_color = MAGENTA if not primary else Color(1, 1, 1, 0.4)
 	var pressed := normal.duplicate()
-	pressed.bg_color = Color(0.12, 0.28, 0.38, 1.0)
+	pressed.bg_color = MAGENTA if primary else Color(0.14, 0.10, 0.22, 1.0)
 	btn.add_theme_stylebox_override("normal", normal)
 	btn.add_theme_stylebox_override("hover", hover)
 	btn.add_theme_stylebox_override("pressed", pressed)
 	btn.add_theme_stylebox_override("focus", hover)
+	btn.mouse_entered.connect(func(): btn.scale = Vector2(1.03, 1.03))
+	btn.mouse_exited.connect(func(): btn.scale = Vector2.ONE)
+	btn.pivot_offset = min_size * 0.5
 	return btn
 
 
@@ -66,13 +96,15 @@ static func panel() -> PanelContainer:
 	var panel_node := PanelContainer.new()
 	var style := StyleBoxFlat.new()
 	style.bg_color = PANEL
-	style.border_color = Color(CYAN.r, CYAN.g, CYAN.b, 0.45)
+	style.border_color = Color(CYAN.r, CYAN.g, CYAN.b, 0.42)
 	style.set_border_width_all(2)
-	style.set_corner_radius_all(14)
-	style.content_margin_left = 18
-	style.content_margin_right = 18
-	style.content_margin_top = 14
-	style.content_margin_bottom = 14
+	style.set_corner_radius_all(18)
+	style.content_margin_left = 20
+	style.content_margin_right = 20
+	style.content_margin_top = 16
+	style.content_margin_bottom = 16
+	style.shadow_color = Color(CYAN.r, CYAN.g, CYAN.b, 0.12)
+	style.shadow_size = 12
 	panel_node.add_theme_stylebox_override("panel", style)
 	return panel_node
 
@@ -83,13 +115,28 @@ static func bar(value: float, max_value: float, fill: Color = CYAN) -> ProgressB
 	bar_node.max_value = maxf(max_value, 0.001)
 	bar_node.value = value
 	bar_node.show_percentage = false
-	bar_node.custom_minimum_size = Vector2(220, 18)
+	bar_node.custom_minimum_size = Vector2(220, 12)
 	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.08, 0.1, 0.16, 1)
-	bg.set_corner_radius_all(6)
+	bg.bg_color = Color(0.07, 0.09, 0.14, 1)
+	bg.set_corner_radius_all(8)
 	var fg := StyleBoxFlat.new()
 	fg.bg_color = fill
-	fg.set_corner_radius_all(6)
+	fg.set_corner_radius_all(8)
 	bar_node.add_theme_stylebox_override("background", bg)
 	bar_node.add_theme_stylebox_override("fill", fg)
 	return bar_node
+
+
+static func swatch(color: Color, selected: bool, locked: bool) -> Button:
+	var btn := Button.new()
+	btn.custom_minimum_size = Vector2(36, 36)
+	btn.text = ""
+	var style := StyleBoxFlat.new()
+	style.bg_color = color if not locked else color.darkened(0.45)
+	style.border_color = Color(1, 1, 1, 0.9) if selected else Color(color.r, color.g, color.b, 0.7)
+	style.set_border_width_all(3 if selected else 2)
+	style.set_corner_radius_all(18)
+	btn.add_theme_stylebox_override("normal", style)
+	btn.add_theme_stylebox_override("hover", style)
+	btn.add_theme_stylebox_override("pressed", style)
+	return btn
