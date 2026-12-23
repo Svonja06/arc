@@ -1,4 +1,4 @@
-# Arc Rider
+# Arc
 
 A 2D physics-based motorcycle and car riding game built for offline Android (APK) and browser play, inspired by *Rider* and *Hill Climb Racing*.
 
