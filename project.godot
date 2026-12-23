@@ -27,11 +27,9 @@ GameState="*res://core/GameState.gd"
 
 window/size/viewport_width=1280
 window/size/viewport_height=720
-window/size/window_width_override=1280
-window/size/window_height_override=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
-window/handheld/orientation=4
+window/handheld/orientation=6
 
 [input]
 
@@ -61,7 +59,7 @@ gdscript/warnings/inference_on_variant=1
 
 [physics]
 
-2d/default_gravity=1480.0
+2d/default_gravity=620.0
 
 [rendering]
 
@@ -69,6 +67,7 @@ renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 renderer/rendering_method.web="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
+environment/defaults/default_clear_color=Color(0.02, 0.025, 0.05, 1)
 
 [layer_names]
 

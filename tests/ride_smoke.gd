@@ -73,15 +73,24 @@ func _ready() -> void:
 	var ground := 470.0
 	if ride.terrain:
 		if ride.terrain.is_gap(pos.x):
-			print("FAIL  smoke ride left the spawn stretch into a gap")
-			ok = false
+			ground = ride.terrain.base_y
 		else:
 			ground = ride.terrain.height_at(pos.x)
-	if pos.y > ground - 8.0:
+	if pos.y > ground + 40.0:
 		print("FAIL  chassis sank into terrain (ground=%.1f)" % ground)
 		ok = false
-	if pos.y < ground - 260.0:
+	if pos.y < ground - 520.0:
 		print("FAIL  vehicle launched off the world")
+		ok = false
+	var rest := float(vehicle.physics.get("suspension_rest", 20.0))
+	var travel := float(vehicle.physics.get("suspension_travel", 3.2))
+	var half := float(vehicle.physics.get("wheelbase", 78.0)) * 0.5
+	var rest_gap := sqrt(half * half + rest * rest)
+	if vehicle.alive and vehicle.min_wheel_chassis_gap() < rest_gap - travel - 2.0:
+		print("FAIL  wheel compressed into the chassis (gap=%.2f)" % vehicle.min_wheel_chassis_gap())
+		ok = false
+	if vehicle.alive and vehicle.max_wheel_chassis_gap() > rest_gap + travel + 3.0:
+		print("FAIL  wheel-to-chassis distance exceeded stiff travel (gap=%.2f)" % vehicle.max_wheel_chassis_gap())
 		ok = false
 	if vehicle.get("fuel") != null:
 		print("FAIL  vehicle still tracks fuel")

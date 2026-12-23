@@ -9,10 +9,11 @@ func _ready() -> void:
 func _build() -> void:
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 48)
-	margin.add_theme_constant_override("margin_right", 48)
-	margin.add_theme_constant_override("margin_top", 24)
-	margin.add_theme_constant_override("margin_bottom", 24)
+	var portrait := UiKit.is_portrait()
+	margin.add_theme_constant_override("margin_left", 20 if portrait else 48)
+	margin.add_theme_constant_override("margin_right", 20 if portrait else 48)
+	margin.add_theme_constant_override("margin_top", 18 if portrait else 24)
+	margin.add_theme_constant_override("margin_bottom", 18 if portrait else 24)
 	add_child(margin)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 12)
@@ -40,8 +41,9 @@ func _build() -> void:
 
 func _level_row(level: Dictionary) -> PanelContainer:
 	var panel := UiKit.panel()
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 16)
+	var portrait := UiKit.is_portrait()
+	var h: BoxContainer = VBoxContainer.new() if portrait else HBoxContainer.new()
+	h.add_theme_constant_override("separation", 12 if portrait else 16)
 	panel.add_child(h)
 	var info := VBoxContainer.new()
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -56,7 +58,7 @@ func _level_row(level: Dictionary) -> PanelContainer:
 	var meta := UiKit.body("%s    ·    %d ARC%s" % [goal, reward, "    ·    CLEARED" if done else ""], 14)
 	meta.add_theme_color_override("font_color", UiKit.GOLD if done else UiKit.MUTED)
 	info.add_child(meta)
-	var play := UiKit.primary_button("RIDE", Vector2(120, 44))
+	var play := UiKit.primary_button("RIDE", Vector2(160 if UiKit.is_portrait() else 120, 52 if UiKit.is_portrait() else 44))
 	var level_id := str(level.get("id", ""))
 	play.pressed.connect(func(): GameState.start_challenge(level_id))
 	h.add_child(play)

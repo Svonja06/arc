@@ -57,6 +57,7 @@ Hold anywhere on the screen, or hold Space / Up / W / Right / D: throttle on the
 godot --headless --path . --scene res://tests/run_tests.tscn
 godot --headless --path . --scene res://tests/instantiate_scenes.tscn
 godot --headless --path . --scene res://tests/ride_smoke.tscn
+godot --headless --path . --scene res://tests/physics_smoke.tscn
 ```
 
 ## Continuous delivery

@@ -71,7 +71,7 @@ func _build_world() -> void:
 		terrain.configure(ChallengeLoader.terrain_config(level))
 	else:
 		terrain.configure({
-			"seed": int(Time.get_unix_time_from_system()) % 100000,
+			"seed": GameState.ride_seed if GameState.ride_seed > 0 else int(Time.get_unix_time_from_system()) % 100000,
 			"profile": "parkour",
 			"amplitude": 86.0,
 			"base_y": 470.0,
@@ -111,7 +111,7 @@ func _spawn_vehicle() -> void:
 	add_child(vehicle)
 	vehicle.setup(def, tuned, cosmetics)
 	var spawn_x := 140.0
-	var spawn_y := terrain.height_at(spawn_x) - float(tuned.get("suspension_rest", 20.0)) - float(tuned.get("wheel_radius", 18.0)) - 18.0
+	var spawn_y := terrain.height_at(spawn_x) - float(tuned.get("suspension_rest", 20.0)) - float(tuned.get("wheel_radius", 18.0)) - 4.0
 	vehicle.spawn_at(Vector2(spawn_x, spawn_y))
 	vehicle.crashed.connect(_on_crash)
 	vehicle.flipped.connect(_on_flip)

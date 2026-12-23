@@ -38,6 +38,7 @@ Upcoming cyber-pack vehicles and levels stay hidden while `upcoming_cyber_pack` 
 godot --headless --path . --scene res://tests/run_tests.tscn
 godot --headless --path . --scene res://tests/instantiate_scenes.tscn
 godot --headless --path . --scene res://tests/ride_smoke.tscn
+godot --headless --path . --scene res://tests/physics_smoke.tscn
 ```
 
 Pushes and pull requests to `main` run these tests in GitHub Actions, then export the browser build and a debug Android APK.

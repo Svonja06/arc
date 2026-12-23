@@ -132,10 +132,10 @@ func _append_generated_feature(x: float) -> void:
 	var roll := rng.randf()
 	match profile:
 		"gap_run":
-			if roll < 0.55:
+			if roll < 0.78:
 				_feature_gap_jump(x, y, difficulty, rng)
 			else:
-				_feature_ramp_drop(x, y, difficulty, rng)
+				_feature_ramp_drop(x, y, maxf(difficulty - 0.12, 0.18), rng)
 		"flip_chain":
 			if roll < 0.62:
 				_feature_gap_jump(x, y, difficulty + 0.15, rng)
@@ -163,11 +163,8 @@ func _append_generated_feature(x: float) -> void:
 			else:
 				_feature_ramp_drop(x, y, difficulty, rng)
 		_:
-			if dist_m < 150.0:
-				if roll < 0.5:
-					_feature_gap_jump(x, y, 0.22, rng)
-				else:
-					_feature_ramp_drop(x, y, 0.2, rng)
+			if dist_m < 280.0:
+				_feature_gap_jump(x, y, 0.18 if dist_m < 180.0 else 0.28, rng)
 			elif roll < 0.28:
 				_feature_gap_jump(x, y, difficulty, rng)
 			elif roll < 0.48:
@@ -190,9 +187,9 @@ func _difficulty_at(dist_m: float) -> float:
 
 func _feature_gap_jump(x: float, y: float, difficulty: float, rng: RandomNumberGenerator, crystals_high: bool = false) -> void:
 	var approach := rng.randf_range(90.0, 150.0)
-	var ramp := rng.randf_range(110.0, 160.0)
-	var rise := lerpf(52.0, 118.0, difficulty) * (amplitude / 82.0)
-	var gap := lerpf(118.0, 250.0, difficulty) + rng.randf_range(-12.0, 18.0)
+	var ramp := rng.randf_range(150.0, 210.0)
+	var rise := lerpf(38.0, 96.0, difficulty) * (amplitude / 82.0)
+	var gap := lerpf(96.0, 198.0, difficulty) + rng.randf_range(-8.0, 10.0)
 	var land := rng.randf_range(150.0, 230.0)
 	var drop := lerpf(8.0, 46.0, difficulty)
 	_append_flat(x, approach, y)
@@ -204,7 +201,6 @@ func _feature_gap_jump(x: float, y: float, difficulty: float, rng: RandomNumberG
 		"y1": y - rise,
 		"gap": false,
 	})
-	_piece_cursor += ramp
 	var gap_start := _piece_cursor
 	_append_piece({
 		"kind": "gap",
@@ -214,7 +210,6 @@ func _feature_gap_jump(x: float, y: float, difficulty: float, rng: RandomNumberG
 		"y1": y + drop,
 		"gap": true,
 	})
-	_piece_cursor += gap
 	_queue_air_crystal(gap_start + gap * 0.5, y - rise - (78.0 if crystals_high else 54.0), crystals_high)
 	_append_piece({
 		"kind": "landing",
@@ -224,13 +219,11 @@ func _feature_gap_jump(x: float, y: float, difficulty: float, rng: RandomNumberG
 		"y1": y + drop * 0.15,
 		"gap": false,
 	})
-	_piece_cursor += land
-
 
 func _feature_ramp_drop(x: float, y: float, difficulty: float, rng: RandomNumberGenerator) -> void:
 	var run := rng.randf_range(120.0, 180.0)
 	var drop_len := rng.randf_range(90.0, 140.0)
-	var drop := lerpf(36.0, 92.0, difficulty)
+	var drop := lerpf(22.0, 58.0, difficulty)
 	_append_flat(x, run, y)
 	_append_piece({
 		"kind": "drop",
@@ -240,7 +233,6 @@ func _feature_ramp_drop(x: float, y: float, difficulty: float, rng: RandomNumber
 		"y1": y + drop,
 		"gap": false,
 	})
-	_piece_cursor += drop_len
 	_append_flat(_piece_cursor, rng.randf_range(80.0, 130.0), y + drop)
 
 
@@ -250,7 +242,7 @@ func _feature_platform_steps(x: float, y: float, difficulty: float, rng: RandomN
 	var cursor_y := y
 	for i in tiers:
 		var step_up := lerpf(34.0, 70.0, difficulty)
-		var gap := lerpf(70.0, 130.0, difficulty)
+		var gap := lerpf(62.0, 112.0, difficulty)
 		var plat := rng.randf_range(110.0, 170.0)
 		_append_piece({
 			"kind": "gap",
@@ -260,11 +252,10 @@ func _feature_platform_steps(x: float, y: float, difficulty: float, rng: RandomN
 			"y1": cursor_y - step_up,
 			"gap": true,
 		})
-		_queue_air_crystal(_piece_cursor + gap * 0.5, cursor_y - step_up - 48.0, false)
-		_piece_cursor += gap
+		_queue_air_crystal(_piece_cursor - gap * 0.5, cursor_y - step_up - 48.0, false)
 		cursor_y -= step_up
 		_append_flat(_piece_cursor, plat, cursor_y)
-	var down_gap := lerpf(80.0, 140.0, difficulty)
+	var down_gap := lerpf(70.0, 118.0, difficulty)
 	_append_piece({
 		"kind": "gap",
 		"x0": _piece_cursor,
@@ -273,7 +264,6 @@ func _feature_platform_steps(x: float, y: float, difficulty: float, rng: RandomN
 		"y1": y,
 		"gap": true,
 	})
-	_piece_cursor += down_gap
 	_append_flat(_piece_cursor, 140.0, y)
 
 
@@ -290,7 +280,6 @@ func _feature_halfpipe(x: float, y: float, difficulty: float, rng: RandomNumberG
 		"depth": depth,
 		"gap": false,
 	})
-	_piece_cursor += width
 	_append_flat(_piece_cursor, 90.0, y)
 
 
@@ -307,9 +296,8 @@ func _feature_high_arc(x: float, y: float, difficulty: float, rng: RandomNumberG
 		"rise": rise,
 		"gap": false,
 	})
-	_queue_air_crystal(_piece_cursor + width * 0.5, y - rise - 36.0, true)
-	_piece_cursor += width
-	var gap := lerpf(90.0, 170.0, difficulty)
+	_queue_air_crystal(_piece_cursor - width * 0.5, y - rise - 36.0, true)
+	var gap := lerpf(78.0, 142.0, difficulty)
 	_append_piece({
 		"kind": "gap",
 		"x0": _piece_cursor,
@@ -318,7 +306,6 @@ func _feature_high_arc(x: float, y: float, difficulty: float, rng: RandomNumberG
 		"y1": y + 18.0,
 		"gap": true,
 	})
-	_piece_cursor += gap
 	_append_piece({
 		"kind": "landing",
 		"x0": _piece_cursor,
@@ -327,7 +314,6 @@ func _feature_high_arc(x: float, y: float, difficulty: float, rng: RandomNumberG
 		"y1": y,
 		"gap": false,
 	})
-	_piece_cursor += 160.0
 
 
 func _feature_boost_run(x: float, y: float, difficulty: float, rng: RandomNumberGenerator) -> void:
