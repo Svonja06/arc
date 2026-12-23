@@ -4,6 +4,9 @@ A 2D physics-based motorcycle and car riding game built with **Godot 4** for off
 
 ## Play
 
+- **Browser:** [https://svonja06.github.io/arc/](https://svonja06.github.io/arc/)
+- **Offline Android APK:** [https://github.com/Svonja06/arc/releases/tag/early-access](https://github.com/Svonja06/arc/releases/tag/early-access)
+
 ```bash
 godot --path .
 ```
@@ -32,7 +35,11 @@ Upcoming cyber-pack vehicles and levels stay hidden while `upcoming_cyber_pack` 
 
 ```bash
 godot --headless --path . --scene res://tests/run_tests.tscn
+godot --headless --path . --scene res://tests/instantiate_scenes.tscn
+godot --headless --path . --scene res://tests/ride_smoke.tscn
 ```
+
+Pushes and pull requests to `main` run these tests in GitHub Actions, then export the browser build and a debug Android APK.
 
 ## Export
 

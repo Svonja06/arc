@@ -58,4 +58,14 @@ Touch: on-screen **GAS** and **BRAKE / TILT** pedals.
 ```bash
 godot --headless --path . --scene res://tests/run_tests.tscn
 godot --headless --path . --scene res://tests/instantiate_scenes.tscn
+godot --headless --path . --scene res://tests/ride_smoke.tscn
+```
+
+## Continuous delivery
+
+GitHub Actions (`.github/workflows/build-and-deploy.yml`) uses Godot 4.8 to:
+
+- run the headless tests on every push and pull request to `main`
+- publish the single-threaded Web build to [GitHub Pages](https://svonja06.github.io/arc/)
+- attach `arc-early-access.apk` to the rolling [early-access](https://github.com/Svonja06/arc/releases/tag/early-access) prerelease
 ```

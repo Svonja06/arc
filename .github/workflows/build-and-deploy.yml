@@ -1,0 +1,259 @@
+name: Build and Deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSION: "4.8"
+  GODOT_STATUS: "stable"
+  GODOT_BIN_NAME: "Godot_v4.8-stable_linux.x86_64"
+
+jobs:
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.8
+        run: |
+          set -euo pipefail
+          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-${GODOT_STATUS}/${GODOT_BIN_NAME}.zip"
+          unzip -q "${GODOT_BIN_NAME}.zip"
+          chmod +x "${GODOT_BIN_NAME}"
+          sudo mv "${GODOT_BIN_NAME}" /usr/local/bin/godot
+          godot --version
+
+      - name: Import project
+        run: godot --headless --path . --import
+
+      - name: Run headless tests
+        run: |
+          set -euo pipefail
+          godot --headless --path . --scene res://tests/run_tests.tscn
+          godot --headless --path . --scene res://tests/instantiate_scenes.tscn
+          godot --headless --path . --scene res://tests/ride_smoke.tscn
+
+  build-web:
+    name: build-web
+    runs-on: ubuntu-latest
+    needs: test
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.8 and export templates
+        run: |
+          set -euo pipefail
+          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-${GODOT_STATUS}/${GODOT_BIN_NAME}.zip"
+          unzip -q "${GODOT_BIN_NAME}.zip"
+          chmod +x "${GODOT_BIN_NAME}"
+          sudo mv "${GODOT_BIN_NAME}" /usr/local/bin/godot
+          godot --version
+
+          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-${GODOT_STATUS}/Godot_v${GODOT_VERSION}-${GODOT_STATUS}_export_templates.tpz"
+          unzip -q "Godot_v${GODOT_VERSION}-${GODOT_STATUS}_export_templates.tpz"
+          mkdir -p "${HOME}/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_STATUS}"
+          mv templates/* "${HOME}/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_STATUS}/"
+
+      - name: Prepare GitHub Pages-compatible Web export presets
+        run: |
+          set -euo pipefail
+          cp export_presets.template.cfg export_presets.cfg
+          python3 - << 'PY'
+          from pathlib import Path
+          path = Path("export_presets.cfg")
+          text = path.read_text()
+          if "variant/thread_support=false" not in text:
+              raise SystemExit("Web preset must set variant/thread_support=false for GitHub Pages")
+          if "variant/thread_support=true" in text:
+              raise SystemExit("Thread support must stay disabled for GitHub Pages")
+          print("Web preset is single-threaded (variant/thread_support=false)")
+          PY
+
+      - name: Import project
+        run: godot --headless --path . --import
+
+      - name: Export Web build
+        run: |
+          set -euo pipefail
+          mkdir -p builds/web
+          godot --headless --path . --export-release "Web" builds/web/index.html
+          test -f builds/web/index.html
+          test -f builds/web/index.wasm
+          test -f builds/web/index.pck
+          touch builds/web/.nojekyll
+          ls -la builds/web
+
+      - name: Upload GitHub Pages artifact
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: builds/web
+
+      - name: Upload Web build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: arc-web
+          path: builds/web
+          if-no-files-found: error
+
+  deploy-pages:
+    name: deploy-pages
+    runs-on: ubuntu-latest
+    needs: build-web
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  build-android-apk:
+    name: build-android-apk
+    runs-on: ubuntu-latest
+    needs: test
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Godot 4.8 and export templates
+        run: |
+          set -euo pipefail
+          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-${GODOT_STATUS}/${GODOT_BIN_NAME}.zip"
+          unzip -q "${GODOT_BIN_NAME}.zip"
+          chmod +x "${GODOT_BIN_NAME}"
+          sudo mv "${GODOT_BIN_NAME}" /usr/local/bin/godot
+          godot --version
+
+          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-${GODOT_STATUS}/Godot_v${GODOT_VERSION}-${GODOT_STATUS}_export_templates.tpz"
+          unzip -q "Godot_v${GODOT_VERSION}-${GODOT_STATUS}_export_templates.tpz"
+          mkdir -p "${HOME}/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_STATUS}"
+          mv templates/* "${HOME}/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_STATUS}/"
+
+      - name: Configure Android SDK, debug keystore, and Godot editor settings
+        run: |
+          set -euo pipefail
+
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          if [[ ! -d "${SDK_ROOT}" ]]; then
+            echo "Android SDK not found at ${SDK_ROOT}"
+            exit 1
+          fi
+          echo "ANDROID_HOME=${SDK_ROOT}"
+          echo "ANDROID_SDK_ROOT=${SDK_ROOT}"
+          echo "JAVA_HOME=${JAVA_HOME}"
+
+          SDKMANAGER=""
+          if [[ -x "${SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" ]]; then
+            SDKMANAGER="${SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager"
+          elif command -v sdkmanager >/dev/null 2>&1; then
+            SDKMANAGER="$(command -v sdkmanager)"
+          fi
+          if [[ -n "${SDKMANAGER}" ]]; then
+            yes | "${SDKMANAGER}" --sdk_root="${SDK_ROOT}" --licenses >/dev/null || true
+            "${SDKMANAGER}" --sdk_root="${SDK_ROOT}" \
+              "platform-tools" \
+              "platforms;android-36" \
+              "build-tools;36.1.0" || true
+          fi
+
+          KEYSTORE_DIR="${HOME}/.android"
+          KEYSTORE_PATH="${KEYSTORE_DIR}/debug.keystore"
+          mkdir -p "${KEYSTORE_DIR}"
+          if [[ ! -f "${KEYSTORE_PATH}" ]]; then
+            keytool -genkeypair -v \
+              -keystore "${KEYSTORE_PATH}" \
+              -alias androiddebugkey \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -storepass android \
+              -keypass android \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+          mkdir -p "${HOME}/.config/godot"
+          SETTINGS_FILE="${HOME}/.config/godot/editor_settings-${GODOT_VERSION}.tres"
+          cat > "${SETTINGS_FILE}" << EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "${SDK_ROOT}"
+          export/android/java_sdk_path = "${JAVA_HOME}"
+          export/android/debug_keystore = "${KEYSTORE_PATH}"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+          # Godot reads editor_settings-4.*.tres; keep a version-agnostic copy too.
+          cp "${SETTINGS_FILE}" "${HOME}/.config/godot/editor_settings-4.tres"
+          # Strip the leading indentation introduced by the YAML block.
+          sed -i 's/^[[:space:]]*//' "${SETTINGS_FILE}" "${HOME}/.config/godot/editor_settings-4.tres"
+          echo "Wrote ${SETTINGS_FILE}"
+          cat "${SETTINGS_FILE}"
+
+          cp export_presets.template.cfg export_presets.cfg
+
+      - name: Import project
+        run: godot --headless --path . --import
+
+      - name: Export debug Android APK
+        run: |
+          set -euo pipefail
+          mkdir -p builds/android
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="${HOME}/.android/debug.keystore"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_USER="androiddebugkey"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="android"
+          godot --headless --path . --export-debug "Android" builds/android/arc-early-access.apk
+          test -f builds/android/arc-early-access.apk
+          ls -la builds/android/arc-early-access.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: arc-early-access-apk
+          path: builds/android/arc-early-access.apk
+          if-no-files-found: error
+
+      - name: Publish rolling early-access prerelease
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          NOTES="Rolling Early Access Android build from ${GITHUB_SHA}."
+          if gh release view early-access >/dev/null 2>&1; then
+            gh release upload early-access builds/android/arc-early-access.apk --clobber
+            gh release edit early-access --prerelease --title "Early Access" --notes "${NOTES}"
+          else
+            gh release create early-access builds/android/arc-early-access.apk \
+              --prerelease \
+              --title "Early Access" \
+              --notes "${NOTES}"
+          fi
