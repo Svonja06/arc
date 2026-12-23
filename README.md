@@ -1,6 +1,6 @@
 # Arc
 
-A 2D physics-based motorcycle and car riding game built with **Godot 4** for offline **Android (APK)** and **browser (HTML5/WebGL)** play, inspired by *Rider* and *Hill Climb Racing*.
+A Rider-inspired 2D neon arcade stunt game. Ride bikes and futuristic cars across handcrafted loops, cliffs, saws, and collapsing bridges. Built with **Vite + TypeScript + HTML5 Canvas** for instant browser play, and **Capacitor** for a tiny fully offline Android APK.
 
 ## Play
 
@@ -8,57 +8,47 @@ A 2D physics-based motorcycle and car riding game built with **Godot 4** for off
 - **Offline Android APK:** [https://github.com/Svonja06/arc/releases/tag/early-access](https://github.com/Svonja06/arc/releases/tag/early-access)
 
 ```bash
-godot --path .
+npm install
+npm run dev
 ```
 
-- **Infinite Ride**: escalating neon parkour — launch ramps, lethal gaps, platforms, boost pads, flips, and landing surges.
-- **Challenge Levels**: fixed stunt tracks with distance, flip, collection, time-trial, and no-crash goals.
-- **Garage**: unlock vehicles, buy per-vehicle upgrades, and customize paint, Arc glow, and rims.
-- **Currency**: Arc crystals earned from pickups, stunts, landing chains, distance, and first-time challenge clears.
+- **Infinite Ride** — escalating modular stunt chunks, Arc crystals, flips, and theme shifts every 25 points.
+- **Challenge Levels** — 12 seeded tracks with finish, flip, loop, survive, score, and crystal goals.
+- **Garage** — unlock Pulse, Viper, Apex, Nova, Volt Buggy, and Phantom; upgrade Engine, Grip, Air Spin, and Boost with Arc.
+- **No fuel.** Hold to ride and flip. Release to coast and time obstacles.
 
 ### Controls
 
-- Hold anywhere on the screen (or hold `Space`, `Up`, `W`, `Right`, or `D`): full throttle on the track, backflip spin in the air. Release in the air to ease the rotation and line up the landing.
-- `R` = instant restart. `Esc` or the top-right pause icon = pause.
-- After a crash, tap or press Space to retry.
+- Hold anywhere on the screen (or hold `Space`, `Up`, `W`, `Right`, or `D`): accelerate on the track, backflip in the air.
+- Release in the air to brake the spin and line up the landing.
+- `R` = instant retry. Pause and mute sit in the top-right HUD.
+- After a crash, tap **RETRY**.
 
 ## Architecture (Early Access)
 
-- **Data-driven content** in `content/` (`vehicles.json`, `upgrades.json`, `levels.json`, `customization.json`, `feature_flags.json`).
-- **Core autoloads** in `core/`: content registry, versioned saves with v1→v2→v3 migrations, feature flags, offline service seams, procedural audio.
-- **Gameplay systems** in `systems/`: vehicle physics rig, parkour terrain generator, challenge loader, follow camera, upgrade and scoring math.
-- **Scenes** in `scenes/`: menu flow, ride HUD, garage, highscores, settings.
-- **Saves**: `user://arc_save.json` with `schema_version`, forward-only migrations, and `user://arc_save.bak.json` backups.
-
-Upcoming cyber-pack vehicles and levels stay hidden while `upcoming_cyber_pack` is `false`.
+- **Content** in `src/content/` (`vehicles.json`, `upgrades.json`, `themes.json`, `challenges.json`, modular chunks).
+- **Core** in `src/core/`: versioned `localStorage` saves (`schema_version: 1`) and feature flags.
+- **Engine** in `src/engine/`: fixed-timestep arcade bike solver, chunk stitcher, camera, movers.
+- **Render / UI / Audio** in `src/render/`, `src/ui/`, `src/audio/`.
 
 ## Tests
 
 ```bash
-godot --headless --path . --scene res://tests/run_tests.tscn
-godot --headless --path . --scene res://tests/instantiate_scenes.tscn
-godot --headless --path . --scene res://tests/ride_smoke.tscn
-godot --headless --path . --scene res://tests/physics_smoke.tscn
+npm test
+npm run build
 ```
 
-Pushes and pull requests to `main` run these tests in GitHub Actions, then export the browser build and a debug Android APK.
+Pushes and pull requests to `main` run Vitest and the Vite production build. Pushes to `main` also deploy GitHub Pages and publish a debug-signed offline APK to the rolling `early-access` release.
 
-## Export
-
-See [docs/EXPORT_GUIDE.md](docs/EXPORT_GUIDE.md).
+## Android
 
 ```bash
-./tools/export.sh
+npm run build
+npx cap sync android
+cd android && ./gradlew assembleDebug
 ```
 
-## Targets
-
-- **Engine**: Godot 4 (GDScript), `gl_compatibility` renderer
-- **Exports**: Offline Android APK and single-threaded HTML5/WebGL
-
-## Status
-
-**Early Access playable** — Rider-style single-touch parkour, Challenge Levels, Garage, local highscores, and versioned saves.
+The web build uses relative base `'./'` so the same `dist/` works on GitHub Pages and inside the Capacitor WebView.
 
 ## License
 

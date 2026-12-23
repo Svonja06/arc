@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Arc</string>
+    <string name="title_activity_main">Arc</string>
+    <string name="package_name">com.svonja06.arc</string>
+    <string name="custom_url_scheme">com.svonja06.arc</string>
+</resources>

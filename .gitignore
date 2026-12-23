@@ -1,29 +1,22 @@
-# Godot 4+ specific ignores
-.godot/
-
-# Godot-specific ignores
-*.translation
-
-# Imported textures and samples
-*.import
-
-# Mono-specific ignores
-.mono/
-data_*/
-mono_crash.*.json
-
-# Exported builds & Android signing keys
-export_presets.cfg
-builds/
+# Dependencies & build
+node_modules/
 dist/
+.vite/
+coverage/
+
+# Capacitor / Android
+android/.gradle/
+android/app/build/
+android/build/
+android/captures/
+android/local.properties
+android/.idea/
 *.apk
 *.aab
 *.keystore
 *.jks
-*.pck
-*.wasm
 
-# OS & editor files
+# OS & editor
 .DS_Store
 Thumbs.db
 *.swp
