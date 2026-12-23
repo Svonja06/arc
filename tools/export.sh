@@ -11,6 +11,13 @@ if [[ ! -f "$PRESETS" ]]; then
   echo "Created export_presets.cfg from template."
 fi
 
+# Keep local and CI Web exports GitHub Pages-compatible (no SharedArrayBuffer).
+if grep -q '^variant/thread_support=' "$PRESETS"; then
+  sed -i 's/^variant\/thread_support=.*/variant\/thread_support=false/' "$PRESETS"
+else
+  echo "variant/thread_support=false" >> "$PRESETS"
+fi
+
 mkdir -p "$ROOT/builds/web" "$ROOT/builds/android"
 
 echo "Exporting Web (single-threaded HTML5)..."
